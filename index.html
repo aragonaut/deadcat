@@ -10,7 +10,7 @@ header{display:flex;justify-content:space-between;align-items:center;width:100%;
 <main><div id=intro><small>Aragonaut Games　 ◆　 Presents</small><h1>DEADCAT</h1><div class=tag>—　 The Nine Tithes　 —</div></div>
 <header hidden style="display:none"><div id=hp></div><div id=loc></div><div id=coin></div></header>
 <section><div id=tag class=tag></div><h2></h2><div id=note aria-live=polite></div><div id=desc style="margin:9px auto 12px;line-height:1.4"></div><div id=actions></div><div id=foot></div></section></main>
-<dialog><h2>Abandon this descent?</h2><p>Your gold and progress will be lost.</p><button onclick="document.querySelector('dialog').close()">Stay</button> <button onclick="location.reload()">Abandon</button></dialog>
+<dialog><h2>Abandon this descent?</h2><p>Your gold and progress will be lost.</p><button onclick="document.querySelector('dialog').close()">Stay</button> <button onclick="restartGame()">Abandon</button></dialog>
 <style>
 body[data-view=classes] #shade,body[data-view=board] #shade,body[data-view=fork] #shade{background:linear-gradient(#03081072,#030910ed 60%)}
 body[data-view=classes] section,body[data-view=board] section,body[data-view=fork] section{margin:auto;padding:3vh 0}
@@ -183,7 +183,7 @@ function gain(n){sound("coin");money+=n;earned+=n}
 function hit(n){if(!n)return;sound("hurt");hp=Math.max(0,hp-n);shake=performance.now();$('#hit').animate([{opacity:.9},{opacity:0}],450)}
 function show(m,v,t,h,desc,actions,foot=''){
 mode=m;document.body.dataset.view=m;model(v)
-$('header').style.display=['title','classes','board','help'].includes(m)?'none':'flex';$('#intro').style.display=m==='title'?'':'none'
+$('header').style.display=['title','classes','board','help','profile','updates','restore'].includes(m)?'none':'flex';$('#intro').style.display=m==='title'?'':'none'
 $('#hp').innerHTML='<b>Life　'+hp+' / '+maxhp()+'</b><i><em style="width:'+hp/maxhp()*100+'%"></em></i>'
 $('#coin').textContent='◈ '+money+' g'
 $('#loc').innerHTML='<small>'+ job+' · '+(depth===9?'Throne':'Floor '+(depth+1))+'</small><br>'+ (m==='fork'?'Crossroads':rooms[index]?.[0]||'The Ossuary')
@@ -194,7 +194,7 @@ $('#foot').innerHTML=foot||((m==='title'||m==='end')?'':hands.map((w,i)=>(i?'R�
 $('#blind').style.background=m==='end'?'':eyes()===2?'#000e':eyes()?'linear-gradient(to '+(lost('Left eye')?'right':'left')+', black 5%, transparent 46%)':''
 $('main').scrollTop=0
 }
-onkeydown=e=>{if(e.target.tagName!=='SELECT'&&!e.repeat&&!$('dialog').open)buttons[+e.key-1]?.click()}
+onkeydown=e=>{if(!['SELECT','INPUT'].includes(e.target.tagName)&&!e.repeat&&!$('dialog').open)buttons[+e.key-1]?.click()}
 function beast(a,type){
 const spider=type==='Widow',bat=type==='Bloodwing',golem=type==='Golem',ghost=type==='Wraith'
 let skin=spider?0x422946:bat?0x6a2637:golem?0x738084:ghost?0x374467:0x53864b
@@ -252,7 +252,7 @@ function sound(k){if(muted)return;let a=clips[k];if(k!=='theme')a.currentTime=0;
 clips.theme.volume=.25;clips.theme.loop=true
 for(let a of Object.values(clips).slice(1))a.volume=.52
 $('#sound').onclick=()=>{muted=!muted;$('#sound').textContent=muted?'♫ Off':'♫ On';if(muted)Object.values(clips).forEach(a=>a.pause());else sound('theme')}
-function title(){show('title','king','Curiosity killed the cat','','Kill the king. Escape with as much gold as you dare.',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()]],'DEADCAT　 ◆　 v0.2.0')}
+function title(){show('title','king','Curiosity killed the cat','','Kill the king. Escape with as much gold as you dare.',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates]],'v0.3.0　 ◆　 '+alias)}
 function help(){show('help','bone','Field notes','Race the crypt','Choose one door per floor. Examine treasures at your leisure. The Artificer joins you on floor five.<br><br>Only combat has a deadline. Parry thrusts, duck sweeps and sidestep crushing blows. Strike during openings or risk a hit. Without arms, sidestep thrusts and kick.<br><br>Tap a button or use its number. Escape time includes exploration and repairs.',[['Choose adventurer',selectClass],['Back',title]],'A killing blow lands first.')}
 function selectClass(){
 sound('theme')
@@ -351,35 +351,65 @@ box(p,iron,.6,1,0,.13,.47,.47,.36);orb(p,steel,-.67,.53,0,.17)
 skull(p,.82,false);orb(p,red,-.38,.27,.2,.31);orb(p,bone,.38,.27,.2,.29)
 }
 }
-const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=2
+const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=3
 let scores=[],remote=[],status='',persist=true,rankBy='gold',filter='Overall',world=false
 try{scores=JSON.parse(localStorage.getItem('dc2runs')||'[]').filter(valid)}catch{persist=false}
 function valid(v){return v&&names.includes(v.job)&&/^[A-Za-z0-9_-]{1,39}$/.test(v.name)&&['gold','hp','mods','time'].every(k=>Number.isSafeInteger(v[k]))&&v.gold>=0&&v.gold<=925&&v.hp>0&&v.hp<=100&&v.mods>=0&&v.mods<=9&&v.time>=0&&v.time<8640000}
 function clock(t){return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function end(win){let elapsed=Math.floor((performance.now()-started)/1000)
-if(win){last={job,name:'You',time:elapsed,gold:money,hp,mods:fixed.length};scores.unshift(last);try{localStorage.setItem('dc2runs',JSON.stringify(scores))}catch{persist=false}}
-show('end',win?'exit':'king',job+'　·　'+clock(elapsed),win?money+' gold recovered':'Curiosity killed the cat',earned+' g collected　·　'+(earned-money)+' g spent　·　'+hp+' HP<br>'+scars+' injuries　·　'+fixed.length+' modifications'+(win&&online?'<br>Share opens a public GitHub issue draft with these stats. Submit it under your GitHub name to join the board.':''),[...win&&online?[['Share score',()=>share(last)]]:[],['Leaderboard',()=>board()],['New descent',()=>location.reload()]],'DEADCAT　 ◆　 ARAGONAUT GAMES')}
-function share(s){let q=new URLSearchParams({title:'Deadcat escape · '+s.job+' · '+s.gold+' gold',body:'DEADCAT2 '+[s.job,s.gold,s.hp,s.mods,s.time].join(' ')})
-window.open('https://github.com/'+repo+'/issues/new?'+q,'_blank','noopener,noreferrer')}
+if(win){last={job,name:alias,time:elapsed,gold:money,hp,mods:fixed.length};scores.unshift(last);try{localStorage.setItem('dc2runs',JSON.stringify(scores))}catch{persist=false}}
+show('end',win?'exit':'king',job+'　·　'+clock(elapsed),win?money+' gold recovered':'Curiosity killed the cat',earned+' g collected　·　'+(earned-money)+' g spent　·　'+hp+' HP<br>'+scars+' injuries　·　'+fixed.length+' modifications'+(win&&online?'<br>Share opens a public GitHub issue draft with your username and stats. Submit it under your GitHub name to join the board.':''),[...win&&online?[['Share score',()=>share(last)]]:[],['Leaderboard',()=>board()],['New descent',()=>restartGame()]],'DEADCAT　 ◆　 ARAGONAUT GAMES')}
+function share(s){let q=new URLSearchParams({title:'Deadcat escape · '+s.job+' · '+s.gold+' gold',body:'DEADCAT2 '+[s.job,s.gold,s.hp,s.mods,s.time,s.name].join(' ')})
+let url='https://github.com/'+repo+'/issues/new?'+q;if(mobile)location.href=url;else window.open(url,'_blank','noopener,noreferrer')}
 async function fetchRuns(){
 status='Loading public scores…';board()
 try{let rows=[],page=1,items
 do{let res=await fetch('https://api.github.com/repos/'+repo+'/issues?state=all&per_page=100&page='+page,{cache:'no-store',signal:AbortSignal.timeout(10000)})
 if(!res.ok)throw Error();items=await res.json()
 for(let item of items){if(item.pull_request)continue
-let m=/^DEADCAT2 (\w+) (\d+) (\d+) (\d+) (\d+)$/.exec((item.body||'').trim())
+let m=/^DEADCAT2 (\w+) (\d+) (\d+) (\d+) (\d+)(?: ([A-Za-z0-9_-]{1,24}))?$/.exec((item.body||'').trim())
 if(!m)continue
-let v={job:m[1],name:item.user.login,gold:+m[2],hp:+m[3],mods:+m[4],time:+m[5]};if(valid(v))rows.push(v)}
+let v={job:m[1],name:m[6]||item.user.login,account:item.user.login,gold:+m[2],hp:+m[3],mods:+m[4],time:+m[5]};if(valid(v))rows.push(v)}
 page++}while(items.length===100)
 remote=rows;status='Public GitHub scores · Self-reported'}catch{status='GitHub unavailable · Try again later'}
 if(mode==='board'&&world)board()}
 function board(){
 let rows=(world?remote:scores).filter(v=>filter==='Overall'||v.job===filter).sort((a,b)=>(rankBy==='time'||rankBy==='mods'?a[rankBy]-b[rankBy]:b[rankBy]-a[rankBy])||b.gold-a.gold||a.mods-b.mods||b.hp-a.hp||a.time-b.time)
 let options=(ls,sel)=>ls.map(n=>'<option '+(sel===n?'selected':'')+'>'+n+'</option>').join('')
-let desc='<select aria-label="Class" id=filter>'+options(['Overall',...names],filter)+'</select><select aria-label="Ranking" id=rank>'+Object.entries({gold:'Most gold',time:'Fastest',mods:'Fewest mods',hp:'Most health'}).map(([k,n])=>'<option value="'+k+'" '+(k===rankBy?'selected':'')+'>'+n+'</option>').join('')+'</select><div style="overflow:auto;max-height:42vh"><table><thead><tr><th>Player</th><th>Class</th><th>Time</th><th>HP</th><th>Mods</th><th>Gold</th></tr></thead><tbody>'+rows.map((v,i)=>'<tr><td>'+(i+1)+'. '+v.name+'</td><td>'+v.job+'</td><td>'+clock(v.time)+'</td><td>'+v.hp+'</td><td>'+v.mods+'</td><td>'+v.gold+'</td></tr>').join('')+'</tbody></table></div>'+(!rows.length?'No escapes recorded.':'')
-show('board','empty',world?'GitHub':'This browser','Leaderboard',desc,[...online?[[world?'Local scores':'GitHub scores',()=>{world=!world;if(world)fetchRuns();else board()}]]:[],...last&&online?[['Share latest run',()=>share(last)]]:[],['Main menu',()=>started?location.reload():title()]],world?status:persist?'Successful escapes only':'Session only · Storage unavailable')
+let desc='<select aria-label="Class" id=filter>'+options(['Overall',...names],filter)+'</select><select aria-label="Ranking" id=rank>'+Object.entries({gold:'Most gold',time:'Fastest',mods:'Fewest mods',hp:'Most health'}).map(([k,n])=>'<option value="'+k+'" '+(k===rankBy?'selected':'')+'>'+n+'</option>').join('')+'</select><div style="overflow:auto;max-height:42vh"><table><thead><tr><th>Player</th><th>Class</th><th>Time</th><th>HP</th><th>Mods</th><th>Gold</th></tr></thead><tbody>'+rows.map((v,i)=>'<tr><td>'+(i+1)+'. '+v.name+(v.account&&/^[A-Za-z0-9-]{1,39}$/.test(v.account)?'<br><small>@'+v.account+'</small>':'')+'</td><td>'+v.job+'</td><td>'+clock(v.time)+'</td><td>'+v.hp+'</td><td>'+v.mods+'</td><td>'+v.gold+'</td></tr>').join('')+'</tbody></table></div>'+(!rows.length?'No escapes recorded.':'')
+show('board','empty',world?'GitHub':'This device','Leaderboard',desc,[...online?[[world?'Local scores':'GitHub scores',()=>{world=!world;if(world)fetchRuns();else board()}]]:[],...last&&online?[['Share latest run',()=>share(last)]]:[],['Main menu',()=>started?restartGame():title()]],world?status:persist?'Successful escapes only':'Session only · Storage unavailable')
 $('#filter').onchange=e=>{filter=e.target.value;board()};$('#rank').onchange=e=>{rankBy=e.target.value;board()}}
-async function updateCheck(){if(!online||mode!=='title')return
-try{let r=await fetch(host+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;let v=(await r.json()).build;if(Number.isSafeInteger(v)&&v>version&&mode==='title'&&Number(new URLSearchParams(location.search).get('build'))<v)location.replace(host+'?build='+v)}catch{}}
-title();updateCheck();setInterval(updateCheck,120000);if(renderer)requestAnimationFrame(draw);else $('#note').textContent='3D unavailable in this browser. Text mode is active.'
+const mobile=location.href==='about:srcdoc'&&parent.Deadcat
+const restartGame=()=>mobile?mobile.restart():location.reload()
+const safeName=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,24}$/.test(s)
+let alias='Adventurer',message='',newBuild=null,busy=false
+try{let s=localStorage.getItem('dc.username');if(safeName(s))alias=s}catch{}
+function profile(){
+ show('profile','empty','Adventurer profile','Choose a username','<input maxlength="24" id="nick" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Username" style="background:#10191f;color:#ffe2a8;font-size:18px;padding:12px;width:min(95%,310px);border:1px solid #dbad67"><br><br>Use letters A–Z, digits, underscores or hyphens. Up to 24 characters. This name is saved on this device. Sharing a run also makes your GitHub account visible.',[['Save username',()=>{let value=$('#nick').value.trim();if(!safeName(value))return $('#note').textContent='Please use 1–24 allowed characters.';try{localStorage.setItem('dc.username',value);alias=value;message='Username saved for future runs.';updates()}catch{$('#note').textContent='Unable to save. Check device storage.'}}],['Back',updates]],'Names are display names and are not reserved.')
+ $('#nick').value=alias;$('#nick').onkeydown=e=>{if(e.key==='Enter')buttons[0].click()}
+}
+function updates(){
+ let actions=[]
+ if(newBuild)actions.push(['Update & restart',applyUpdate])
+ actions.push(['Username · '+alias,profile],['Check for updates',()=>checkVersion(false)])
+ if(mobile?.previous)actions.push(['Restore build '+mobile.previous,()=>show('restore','empty','Updates','Restore the previous game?','Your username and local scores will be retained.',[['Restore & restart',()=>mobile.restore()],['Cancel',updates]],'')])
+ if(!mobile)actions.push(['Download APK',()=>location.href=host+'Deadcat.apk'])
+ actions.push(['Back to title',title])
+ show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.3.0</b><br>Android launch, player names and signed game updates.',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
+}
+async function checkVersion(silent){
+ if(busy)return;busy=true;if(!silent)updates()
+ try{let m=mobile?await mobile.check():await (await fetch(host+'version.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(12000)})).json()
+ if(!Number.isSafeInteger(m.build)||!/^\d+\.\d+\.\d+$/.test(m.version))throw Error()
+ newBuild=m.build>version?m:null;message=newBuild?'Available · v'+m.version:'You’re up to date.'
+ if(mode==='title'&&newBuild){if(!mobile&&Number(new URLSearchParams(location.search).get('build'))<m.build)location.replace(host+'?build='+m.build);else buttons[3].textContent='Updates • v'+m.version}
+ }catch{message='Could not verify the latest version. You can keep playing offline.'}
+ finally{busy=false;if(mode==='updates')updates()}
+}
+async function applyUpdate(){if(!mobile)return location.replace(host+'?build='+newBuild.build)
+ busy=true;updates();$('#desc').textContent='Downloading and verifying the game…'
+ try{await mobile.install()}catch{busy=false;message='Update failed verification or storage. Your installed game is unchanged.';updates()}}
+window.dcBack=()=>{if(busy)return true;if($('dialog').open){$('dialog').close();return true}
+if(mode==='profile'||mode==='restore')updates();else if(['updates','help','classes'].includes(mode)||mode==='board'&&!started)title();else if(['gear','smith','trap','result'].includes(mode))room();else return false;return true}
+title();if(mobile)mobile.ready();checkVersion(true);setInterval(()=>{if(mode==='title')checkVersion(true)},120000);if(renderer)requestAnimationFrame(draw);else $('#note').textContent='3D unavailable in this browser. Text mode is active.'
 </script></html>
