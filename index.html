@@ -288,11 +288,11 @@ let job='Rogue',depth=0,unused=[],enemy='Skeleton',bonus=0,choices,started=0,pat
 const pick=xs=>xs[Math.floor(Math.random()*xs.length)],shuffle=xs=>{let a=xs.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const art=()=>enemy==='Skeleton'?'bone':enemy==='Marrow King'?'king':enemy
 const magic=i=>[3,5,7,8].includes(i),kind=i=>magic(i)?'Magical':'Mechanical'
-function sound(k){if(muted)return;let a=clips[k];if(k!=='theme')a.currentTime=0;a.play().catch(()=>{})}
+function sound(k){if(k==='theme')themeRequested=true;if(blocked())return;let a=clips[k];if(k!=='theme')a.currentTime=0;a.play().catch(()=>{})}
 clips.theme.volume=.25;clips.theme.loop=true
 for(let a of Object.values(clips).slice(1))a.volume=.52
 $('#sound').onclick=()=>{muted=!muted;$('#sound').textContent=muted?'♫ Off':'♫ On';if(muted)Object.values(clips).forEach(a=>a.pause());else sound('theme')}
-function title(){show('title','king','Curiosity killed the cat','','Kill the king. Escape with as much gold as you dare.',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates]],'v0.5.0　 ◆　 '+alias)}
+function title(){show('title','king','Curiosity killed the cat','','Kill the king. Escape with as much gold as you dare.',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates]],'v0.5.1　 ◆　 '+alias)}
 function help(){show('help','bone','Field notes','Race the crypt','Choose one door per floor. Examine treasures at your leisure. Tap a door to inspect it. Spend a class charge or enter normally. The Artificer joins you on floor five.<br><br>Only combat has a deadline. Parry thrusts, duck sweeps and sidestep crushing blows. Strike during openings or risk a hit. Without arms, sidestep thrusts and kick.<br><br>Tap a button or use its number. Escape time includes exploration and repairs.',[['Choose adventurer',selectClass],['Back',title]],'A killing blow lands first.')}
 function selectClass(){
 sound('theme')
@@ -724,7 +724,7 @@ box(p,iron,.6,1,0,.13,.47,.47,.36);orb(p,steel,-.67,.53,0,.17)
 skull(p,.82,false);orb(p,red,-.38,.27,.2,.31);orb(p,bone,.38,.27,.2,.29)
 }
 }
-const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=6
+const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=7
 let scores=[],remote=[],status='',persist=true,rankBy='gold',filter='Overall',world=false
 try{scores=JSON.parse(localStorage.getItem('dc2runs')||'[]').filter(valid)}catch{persist=false}
 function valid(v){return v&&names.includes(v.job)&&/^[A-Za-z0-9_-]{1,39}$/.test(v.name)&&['gold','hp','mods','time'].every(k=>Number.isSafeInteger(v[k]))&&v.gold>=0&&v.gold<=925&&v.hp>0&&v.hp<=100&&v.mods>=0&&v.mods<=9&&v.time>=0&&v.time<8640000}
@@ -768,7 +768,7 @@ function updates(){
  if(mobile?.previous)actions.push(['Restore build '+mobile.previous,()=>show('restore','empty','Updates','Restore the previous game?','Your username and local scores will be retained.',[['Restore & restart',()=>mobile.restore()],['Cancel',updates]],'')])
  if(!mobile||!mobile.apkBuild)actions.push(['Download APK',()=>location.href=host+'Deadcat.apk'])
  actions.push(['Back to title',title])
- show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.5.0</b><br>'+(mobile&&!mobile.apkBuild?'Install the new APK over this app to hide the Android system bars. Keep the existing app installed.':'Explore the crossroads, approach doors and descend through the hatch.')+'',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
+ show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.5.1</b><br>'+(mobile&&!mobile.apkBuild?'Install the new APK over this app to hide the Android system bars. Keep the existing app installed.':'Walk the crossroads. Sound pauses when you leave the game.')+'',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
 }
 async function checkVersion(silent){
  if(busy)return;busy=true;if(!silent)updates()
@@ -784,6 +784,26 @@ async function applyUpdate(){if(!mobile)return location.replace(host+'?build='+n
  try{await mobile.install()}catch{busy=false;message='Update failed verification or storage. Your installed game is unchanged.';updates()}}
 window.dcBack=()=>{if(busy)return true;if($('dialog').open){$('dialog').close();return true}
 if(mode==='fork'&&(selected>=0||!$('#survey').hidden))hallReset();else if(mode==='profile'||mode==='restore')updates();else if(['updates','help','classes'].includes(mode)||mode==='board'&&!started)title();else if(['gear','smith','trap','result'].includes(mode))room();else return false;return true}
+let nativeAway=!!(mobile&&parent.deadcatAway),away=false,pageGone=false,themeRequested=false
+function blocked(){return muted||nativeAway||away||pageGone||document.hidden}
+function syncAudio(){
+ if(blocked()){for(const a of Object.values(clips))a.pause()}
+ else if(themeRequested&&clips.theme.paused)sound('theme')
+}
+window.dcBackground=flag=>{nativeAway=flag;if(!flag)away=false;syncAudio()}
+function leaveAudio(){away=true;syncAudio()}
+function returnAudio(){away=false;syncAudio()}
+window.addEventListener('blur',leaveAudio)
+window.addEventListener('focus',returnAudio)
+window.addEventListener('pagehide',()=>{pageGone=true;syncAudio()})
+window.addEventListener('pageshow',()=>{pageGone=false;syncAudio()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.hasFocus())away=false;syncAudio()})
+if(mobile){
+ parent.addEventListener('blur',()=>{if(!parent.document.hasFocus())leaveAudio()})
+ parent.addEventListener('focus',returnAudio)
+}
+window.addEventListener('pointerdown',()=>{if(away&&document.hasFocus())returnAudio()},true)
+for(const a of Object.values(clips))a.addEventListener('play',()=>{if(blocked())a.pause()})
 title()
 const gate=$('#gate')
 function enterGame(){
