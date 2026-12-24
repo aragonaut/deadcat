@@ -382,7 +382,7 @@ function sound(k){if(k==='theme')themeRequested=true;if(blocked()||!clips[k].vol
 clips.theme.volume=.25;clips.theme.loop=true
 for(let a of Object.values(clips).slice(1))a.volume=.52
 $('#sound').onclick=()=>{muted=!muted;$('#sound').textContent=muted?'♫ Off':'♫ On';if(muted)Object.values(clips).forEach(a=>a.pause());else sound('theme')}
-function title(){show('title','king','Curiosity killed the cat','','Escape with as much gold as you dare.',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates],['Chronicle · '+tally(),chronicle]],'v0.7.0　 ◆　 '+alias)}
+function title(){show('title','king','Curiosity killed the cat','','Escape with as much gold as you dare.',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates],['Chronicle · '+tally(),chronicle]],'v0.7.1　 ◆　 '+alias)}
 function help(){show('help','bone','Field notes','Race the crypt','Choose one door per floor. Examine treasures at your leisure. Drag to search the walls and floor. Tap loose items to take them. Check Equipment for enemy weaknesses. Losing an arm draws your backup weapon. Keys open gate stashes. An equipped axe breaks boards for a free strike. Spend a class charge or enter normally. The Artificer joins you on floor five.<br><br>Only combat has a deadline. Parry thrusts, duck sweeps and sidestep crushing blows. Strike during openings or risk a hit. Without arms, sidestep thrusts and kick.<br><br>Tap a button or use its number. Escape time includes exploration and repairs.',[['Choose adventurer',selectClass],['Back',title]],'A killing blow lands first.')}
 function selectClass(){
 sound('theme')
@@ -399,7 +399,7 @@ const scraps=[
  ['A feather in the binding','The last page of a traveller’s book','I saw the Vulture Lich perched above the king. Its shadow ran down the wall and joined Rythibnal’s at the feet. When I cut the creature, a bead of blood rose on the other shadow’s hand.','Take these leaves past the throne. You may wound the master there, though you will only face a part of him.']
 ]
 const lichName='The Vulture Lich'
-let libraryPages=new Set(),bookDeck=[],bookFloors=[],savedLore=true,slain=false,enraged=false
+let libraryPages=new Set(),bookDeck=[],bookWins=0,bookSolves=0,bookGoal=0,bookOffered=false,searchSide=-1,savedLore=true,slain=false,enraged=false
 try{
  let found=JSON.parse(localStorage.getItem('dc.chronicle')||'[]')
  libraryPages=new Set(found.filter(i=>Number.isInteger(i)&&!!scraps[i]))
@@ -409,11 +409,12 @@ const completeLore=()=>libraryPages.size===scraps.length
 const tally=()=>libraryPages.size+' / '+scraps.length
 function beginBooks(){
  bookDeck=shuffle(scraps.map((v,i)=>i).filter(i=>!libraryPages.has(i)))
- bookFloors=[0,pick([2,3]),pick([4,5]),pick([6,7,8])]
+ bookWins=bookSolves=0;bookOffered=false
+ bookGoal=pick(libraryPages.size===7?[7,8]:[4,5,6,7,8])
 }
 function chronicle(){
  show('chronicle','empty','RECOVERED LEAVES','Chronicle · '+tally(),
- completeLore()?(slain?'The Vulture Lich has fallen. Its shadow still haunts Deadcat.':'The Vulture Lich awaits beyond the Marrow King. You may challenge it after every victory.'):'Look for bound books in the crossroads. Collect every scrap to open the way beyond the throne.',
+ completeLore()?(slain?'The Vulture Lich has fallen. Its shadow still haunts Deadcat.':'The Vulture Lich awaits beyond the Marrow King. You may challenge it after every victory.'):'Win at least four fights and solve two traps yourself. A single book may lie in a later crossroads. Walk past the masonry and turn back. The last leaf needs seven victories.',
  [...scraps.map(([name],i)=>[(i+1)+' · '+(libraryPages.has(i)?name:'Undiscovered'),libraryPages.has(i)?()=>readScrap(i):null]),['Back to title',title]],savedLore?'Discoveries survive death.':'Storage unavailable · Session only')
 }
 const folio=document.createElement('dialog')
@@ -426,24 +427,43 @@ function readScrap(i){
  folio.querySelector('button').onclick=()=>folio.close()
  folio.showModal()
 }
+function canStudy(a){
+ if(mode!=='fork'||locked||selected>=0||pauseBox.open||folio.open||!hall)return false
+ if(!renderer)return searchSide===a.userData.side
+ const eye=hallCam.position,delta=a.position.clone().sub(eye)
+ if(delta.z<.35||delta.length()>3.35)return false
+ const p=a.position.clone().project(hallCam)
+ return p.z>0&&p.z<1&&Math.abs(p.x)<.96&&Math.abs(p.y)<.94
+}
 function bindBook(){
- if(!bookFloors.includes(depth)||!bookDeck.length)return
- let id=bookDeck[0],x=pick([-1,1])*1.97
- let a=group(hall,x,3.28,.71)
+ searchSide=-1
+ if(bookOffered||!bookDeck.length||bookWins<bookGoal||bookSolves<2||depth<4)return
+ bookOffered=true
+ const id=bookDeck[0],side=pick([-1,1]),x=side*4.52
+ const z=pick([5.6,8.32]),y=pick([.52,.87,1.13])
+ let a=group(hall,x,y,z-.51)
+ a.rotation.y=Math.PI;a.userData.side=side<0?0:choices.length===2?1:2
+ a.visible=false
  box(a,0x553025,0,-.28,0,.81,.072,.43)
  box(a,bone,0,0,0,.36,.48,.14)
- for(let s of [-1,1])box(a,0x951e26,0,0,s*.083,.413,.534,.034)
+ for(let s of [-1,1])box(a,0x72262a,0,0,s*.083,.413,.534,.034)
  box(a,0x591824,-.197,0,0,.067,.54,.2)
  for(let y of [-.2,.2])box(a,gold,0,y,.112,.408,.039,.025)
  box(a,'#ffe180',0,0,.122,.168,.168,.04,.785)
  box(a,'#fff3bb',.086,-.31,.13,.054,.16,.022)
- glow(a,0,0,.17,0xffc362,1.08)
+ glow(a,0,0,.17,0xffc362,.55)
  let b=document.createElement('button')
- b.className='find';b.setAttribute('aria-label','Read book')
+ b.className='find';b.style.visibility='hidden';b.setAttribute('aria-label','Read book')
  if(!renderer)b.textContent='📕'
  $('#doors').append(b)
  let item={a,b,kind:'Book',taken:false};trinkets.push(item)
- b.onclick=()=>{if(item.taken||locked||selected>=0||mode!=='fork')return
+ b.onclick=()=>{if(item.taken||!trinkets.includes(item)||!canStudy(a))return
+ if(renderer){
+  let d=a.position.clone().sub(hallCam.position)
+  let check=new T.Raycaster(hallCam.position,d.clone().normalize(),.01,d.length()-.18)
+  check.camera=hallCam
+  if(check.intersectObjects(hall.children,true).some(hit=>hit.object.isMesh))return
+ }
  item.taken=true;a.visible=false;b.remove();bookDeck.shift();readScrap(id)}
 }
 function throneChoice(){
@@ -792,7 +812,12 @@ function refreshBag(){$('#coin').textContent='◈ '+money+' g'+(keys?' · Key '+
 function projectLoot(ms){
  for(let {a,b,taken,kind} of trinkets){
  if(taken)continue
+ if(kind==='Book'){
+  a.visible=!locked&&selected<0&&hallCam.position.z<a.position.z-.07
+  if(!canStudy(a)){b.style.visibility='hidden';continue}
+ }
  let p=a.position.clone().project(hallCam)
+ if(kind==='Book'&&!renderer)p.set(a.userData.side===0?-.72:.72,.39,0)
  if(!renderer&&['Purse','Coffer'].includes(kind))p.set(kind==='Purse'?-.69:.69,-.52,0)
  b.style.left=(50+p.x*50)+'%';b.style.top=(50-p.y*50)+'%'
  b.style.visibility=selected<0&&p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1?'visible':'hidden'
@@ -820,13 +845,19 @@ function buildHall(){
   let stand=group(hall,side*4.52,0,5.6)
   for(let j=0;j<4;j++)stonework(stand,0,.2+j*.36,0,.73,.34,.72)
   box(stand,iron,0,1.48,0,1,.21,1);torch(stand,0,1.61,.08,true)
+  let marker=group(hall,side*4.52,0,8.32)
+  for(let j=0;j<5;j++)stonework(marker,0,.2+j*.36,0,.84,.35,.78)
+  for(let h of [.12,1.82])box(marker,iron,0,h,0,.98,.16,.97)
+  skull(group(marker,0,0,0),2.16,false)
   for(let k=0;k<32;k++)orb(hall,stone[k%5],side*(4.2+noise()),.06,2.4+noise()*8,.04+noise()*.23,.05+noise()*.14,.12)
   for(let j of [3,6,9,12]){
    for(let k=0;k<8;k++){
     let a=(k+.5)*Math.PI/16;stonework(hall,side*5.25*Math.cos(a),3.58+3.6*Math.sin(a),j,.48,.84,.52,side*a)}
   }
  }
- box(hall,0x171a25,0,7.25,6,13,.2,16)
+ for(let r=0;r<12;r++)for(let c=-6;c<6;c++)stonework(hall,c+.5,.3+r*.6,14.6,.99,.59,.42)
+ for(let side of [-1,1])pillar(hall,side*2.4,14.14)
+ box(hall,0x171a25,0,7.25,7,13,.2,17)
  door(final?-1:1,0,0,0);door(0,-3.754,1.025,.53);door(final?1:2,3.754,1.025,-.53)
  if(final){box(hall,red,0,3.52,.34,2.4,5.3,.1);ring(hall,gold,0,2.93,.51,.89);skull(group(hall,0,0,.68),2.97,true)}
  for(let k of [0,1,2]){
@@ -874,12 +905,13 @@ function staticWidth(){return innerWidth/innerHeight<.77?420:innerWidth/innerHei
 function aspectHall(){return renderer?innerWidth/innerHeight:({420:.5,760:760/720,960:2})[staticWidth()]}
 function overview(){
  let a=aspectHall(), f=clampHall(51/a**.78,53,92),h=Math.tan(f*Math.PI/360)*a
- let z=Math.max(choices.length===4?9.45:8.45,1.78+5.08/h)
+ let z=Math.min(13.7,Math.max(choices.length===4?9.45:8.45,1.78+5.08/h))
  return {x:0,y:1.78,z,yaw:0,pitch:-.04,f}
 }
 function hallReset(){
  if(locked)return
  selected=-1;goal=overview()
+ if(pose&&renderer)pose.yaw=Math.atan2(Math.sin(pose.yaw),Math.cos(pose.yaw))
  if(!renderer||easyMotion.matches||!pose)pose={...goal}
  buttons.length=choices.length
  $('#pass').replaceChildren();$('#reading').replaceChildren()
@@ -893,6 +925,7 @@ function hallReset(){
 function faceHall(n){
  let ex=exits[n],p=ex.near,d=ex.position.clone().sub(p)
  let f=clampHall(55/(innerWidth/innerHeight)**.56,57,88)
+ pose.yaw=Math.atan2(Math.sin(pose.yaw),Math.cos(pose.yaw))
  goal={x:p.x,y:p.y,z:p.z,yaw:Math.atan2(-d.x,-d.z),pitch:n===3?-.99:-.22,f}
  if(easyMotion.matches)pose={...goal}
  $('#walkHint').hidden=true;$('#survey').hidden=false;document.body.classList.add('examining')
@@ -922,7 +955,7 @@ function drawHall(ms){
  hallCam.rotation.set(pose.pitch,pose.yaw,0,'YXZ')
  hallCam.updateMatrixWorld()
  embers.forEach((a,j)=>{a.scale.y=1+.14*Math.cos(ms*.018+j);lights[j].intensity=10+Math.cos(ms*.015+j)})
- if(renderer)renderer.render(hall,hallCam);projectLoot(ms)
+ projectLoot(ms);if(renderer)renderer.render(hall,hallCam)
  exits.forEach((e,n)=>{
  let p=e.position.clone();if(n!==3)p.y=1.19
  p.project(hallCam)
@@ -949,7 +982,7 @@ function useHall(){
  surface.onpointermove=e=>{if(!pan||selected>=0||locked)return
  let dx=e.clientX-pan.x,dy=e.clientY-pan.y
  if(Math.hypot(dx,dy)>7)pan.moved=true
- if(pan.moved){goal.yaw=clampHall(pan.yaw+dx/innerWidth*1.65,-1.08,1.08);goal.pitch=clampHall(pan.pitch+dy/innerHeight*1.52,-.88,.55);$('#survey').hidden=false}}
+ if(pan.moved){goal.yaw=pan.yaw+dx/innerWidth*2.35;goal.pitch=clampHall(pan.pitch+dy/innerHeight*1.52,-.88,.55);$('#survey').hidden=false}}
  surface.onpointerup=e=>{if(pan&&!pan.moved)walkTo(e.clientX,e.clientY);pan=null}
  surface.onpointercancel=()=>pan=null
  $('#survey').onclick=hallReset
@@ -961,7 +994,7 @@ addEventListener('keydown',e=>{
  let k=e.key.toLowerCase()
  if(!['a','s','w','d','arrowleft','arrowright','arrowup','arrowdown'].includes(k))return
  e.preventDefault()
- if(k==='arrowleft'||k==='arrowright')goal.yaw=clampHall(goal.yaw+(k==='arrowleft'?.24:-.24),-1.08,1.08)
+ if(k==='arrowleft'||k==='arrowright')goal.yaw+=(k==='arrowleft'?.24:-.24)
  let forward=['w','arrowup'].includes(k)?1:['s','arrowdown'].includes(k)?-1:0,side=k==='a'?-1:k==='d'?1:0
  goal.z=clampHall(goal.z-forward*Math.cos(goal.yaw)-side*Math.sin(goal.yaw),2.92,overview().z)
  goal.x=clampHall(goal.x-forward*Math.sin(goal.yaw)+side*Math.cos(goal.yaw),-3.5,3.5);$('#survey').hidden=false})
@@ -980,6 +1013,7 @@ function fork(){
 }
 function inspect(n){
  if(locked)return
+ if(!renderer)searchSide=n
  selected=n;faceHall(n)
  let c=choices[n], [i,e,b]=c, [roomName,clue,mark]=reading(c),skip=i<0
  if(barriers[n]==='bars')clue+=(keys?' Spend a key on entry for 15 gold.':' The gate lifts freely. A key opens its stash.')
@@ -1233,14 +1267,14 @@ if(enemy===lichName)log+=(fed?' · Fed +'+fed:'')+(enraged?' · Frenzy':'')
 if(protect)log='Time folds. Hit cancelled · '+ward+' remaining.'
 if(!hp&&job==='Cleric'&&ward){ward=0;hp=35;log='The seal breaks. You return with 35 life.'}
 if(!hp)return end(false)
-if(foe<=0){cleared=true;if(job==='Cleric')hp=Math.min(maxhp(),hp+7)
+if(foe<=0){if(!cleared)bookWins++;cleared=true;if(job==='Cleric')hp=Math.min(maxhp(),hp+7)
 if(enemy===lichName){gain(180);return lichVictory()}
 let n=reward(bonus);gain(n);log=enemy+' defeated　+'+n+' g'+(job==='Cleric'?' · Blessing':'')
 if(index===9)return throneChoice()
 return room()}combat()}
-function take(i){
+function take(i){if(looted)return;
 let fed=0,protect=false,r=rooms[index];looted=true
-if(i===safe[index]){gain(r[9]);log=(lock?'The catch releases.':r[8])+'　+'+r[9]+' g'}
+if(i===safe[index]){bookSolves++;gain(r[9]);log=(lock?'The catch releases.':r[8])+'　+'+r[9]+' g'}
 else{let p=r[6];wounds.push(p);scars++;if(parts.indexOf(p)<2)rearm();hit(9);hp=Math.min(hp,maxhp());log=(lock?'The trap springs.':r[7])+' Lost '+p.toLowerCase()+'. '+effect(p)}
 if(enemy===lichName)log+=(fed?' · Fed +'+fed:'')+(enraged?' · Frenzy':'')
 if(protect)log='Time folds. Hit cancelled · '+ward+' remaining.'
@@ -1281,7 +1315,7 @@ box(p,iron,.6,1,0,.13,.47,.47,.36);orb(p,steel,-.67,.53,0,.17)
 skull(p,.82,false);orb(p,red,-.38,.27,.2,.31);orb(p,bone,.38,.27,.2,.29)
 }
 }
-const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=12
+const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=13
 let scores=[],remote=[],status='',persist=true,rankBy='gold',filter='Overall',world=false
 try{scores=JSON.parse(localStorage.getItem('dc2runs')||'[]').filter(valid)}catch{persist=false}
 function valid(v){return v&&names.includes(v.job)&&/^[A-Za-z0-9_-]{1,39}$/.test(v.name)&&['gold','hp','mods','time'].every(k=>Number.isSafeInteger(v[k]))&&v.gold>=0&&v.gold<=1500&&v.hp>0&&v.hp<=100&&v.mods>=0&&v.mods<=9&&v.time>=0&&v.time<8640000}
@@ -1408,9 +1442,9 @@ function updates(){
  if(newBuild)actions.push(['Update & restart',applyUpdate])
  actions.push(['Username · '+alias,profile],['Check for updates',()=>checkVersion(false)])
  if(mobile?.previous)actions.push(['Restore build '+mobile.previous,()=>show('restore','empty','Updates','Restore the previous game?','Your username and local scores will be retained.',[['Restore & restart',()=>mobile.restore()],['Cancel',updates]],'')])
- if(!mobile||(mobile.apkBuild||0)<9)actions.push(['Download APK',()=>location.href=host+'Deadcat.apk?build=12'])
+ if(!mobile||(mobile.apkBuild||0)<9)actions.push(['Download APK',()=>location.href=host+'Deadcat.apk?build=13'])
  actions.push(['Back to title',title])
- show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.7.0</b><br>'+(mobile&&(mobile.apkBuild||0)<9?'Install the new APK over this app to centre the launcher icon. Keep the existing app installed.':'Two-handed weapons, creature weaknesses, hidden caches and new puzzles.')+'',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
+ show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.7.1</b><br>'+(mobile&&(mobile.apkBuild||0)<9?'Install the new APK over this app to centre the launcher icon. Keep the existing app installed.':'Rare Chronicle pages, concealed shelves and full turns in the crossroads.')+'',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
 }
 async function checkVersion(silent){
  if(busy)return;busy=true;if(!silent)updates()
