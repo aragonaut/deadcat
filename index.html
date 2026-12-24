@@ -70,6 +70,12 @@ body[data-view=chronicle] #actions button:last-child,body[data-view=title] #acti
 #folio,#folio *{text-shadow:none}
 #folio em{background:none;display:block;height:auto;line-height:1.3;color:#74492a}
 #folio button{color:#fff0d1}
+
+body[data-view=fight] #actions#actions button:first-child{grid-column:1/-1}
+body[data-view=fight] #actions#actions button:nth-child(2){grid-column:span 2}
+body[data-view=gear] #actions small{color:#efcb8d;font:13px Georgia,serif}
+#gemTap{position:fixed;transform:translate(-50%,-50%);padding:0;width:44px;height:44px;min-height:0;box-shadow:none;background:none;border:0;color:#55ffd2;font-size:22px}
+#gemTap[hidden],body:not([data-view=room]) #gemTap{display:none}
 </style><canvas></canvas><div id=shade></div><div id=blind></div><div id=hit></div>
 <main><div id=intro><small>Aragonaut Games　 ◆　 Presents</small><h1>DEADCAT</h1><div class=tag>—　 The Nine Tithes　 —</div></div>
 <header hidden style="display:none"><div id=hp></div><div id=loc></div><div id=coin></div></header>
@@ -232,6 +238,7 @@ if(crown){box(h,gold,0,.25,0,.67,.15,.59);for(let i=-2;i<=2;i++)box(h,gold,i*.14
 function blade(p,type,x,y,z,s=1){
 let a=group(p,x,y,z);a.scale.setScalar(s)
 box(a,0x754431,0,.25,0,.085,.8,.09);box(a,gold,0,-.14,0,.135,.12,.13)
+if(['Hammer','Staff','Spear','Crozier'].includes(type))makeLong(a,type)
 if(type==='Fang'){box(a,gold,0,.32,0,.46,.072,.12);box(a,'#7cffff',0,.64,0,.136,.61,.08);box(a,'#cbffff',0,.94,0,.096,.096,.08,.785);orb(a,'#85faff',0,.31,.082,.066)}
 if(type==='Dagger'){box(a,gold,0,.34,0,.35,.08,.12);box(a,steel,0,.64,0,.15,.58,.08)}
 if(type==='Relic'){box(a,gold,0,.72,0,.14,.8,.12);box(a,gold,0,.83,0,.54,.14,.14)}
@@ -270,7 +277,7 @@ box(a,gold,0,.84,.54,.26,.3,.08);box(a,iron,0,.84,.59,.065,.145,.04)
 orb(a,'#ffcf66',0,1.3,0,.15);light(a,0xffb832,0,1.59,.38,4,3)
 }else if(type==='exit'){light(a,0xffdd94,0,2,-2,85,9);box(a,'#fff5bb',0,2,-2,3,4,.1)}
 }
-function resize(){if(!renderer)return;renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.86?63:48;cam.updateProjectionMatrix()}
+function resize(){if(!renderer)return;renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.86?63:48;cam.updateProjectionMatrix();if(mode==="room")projectGem()}
 onresize=resize;resize()
 function draw(ms){
 requestAnimationFrame(draw);if(!renderer||pauseBox.open)return;if(mode==='fork'){drawHall(ms);return}
@@ -278,11 +285,15 @@ let t=ms*.001,f=mode==='title',d=Math.max(0,1-(ms-anim)/360),k=Math.max(0,1-(ms-
 cam.position.set((prefs.reduce?0:Math.sin(t*.43)*.08)+k*.075*Math.sin(82*t),1.63+(prefs.reduce?0:.017*Math.sin(t*2)),f?7.45:cam.aspect<.86?6.15:6.7)
 cam.lookAt(0,f?2.1:cam.aspect<.86?.48:.83,1.45)
 actor.rotation.y=.085*Math.sin(t*1.4);actor.position.z=(index===9&&!f?.82:1.45)-.48*Math.sin(d*3.14)+k*.45
-if(hero){hero.visible=mode==='fight';hero.rotation.z=.08*Math.sin(t*2)+Math.sin(d*3.14)*1.6}
+if(hero){hero.visible=mode==='fight';hero.rotation.z=(prefs.reduce?0:.023*Math.sin(t*2))+Math.sin(d*3.14)*1.6}
 motes.position.y=t*.08%4;fires.forEach(([a,l],i)=>{a.scale.y=.95+.17*Math.sin(19*t+i);l.intensity=10+Math.sin(t*15+i)})
 if(enemy===lichName&&(mode==='challenge'||mode==='fight')){
 actor.position.y=.07*Math.sin(t*2.8)
 for(let w of actor.children)if(w.userData.flap)w.rotation.z=w.userData.flap*.18*Math.sin(t*(enraged?6:3))
+}
+if(jewel){
+ jewel.visible=mode==='room'
+ if(jewel.visible&&gemNeedsProjection){projectGem();gemNeedsProjection=false}
 }
 renderer.render(scene,cam)}
 const rooms=[
@@ -309,9 +320,9 @@ $('#loc').innerHTML='<small>'+ job+' · '+(depth===9?'Throne':'Floor '+(depth+1)
 $('#tag').textContent=t;$('h2').textContent=h;$('#desc').innerHTML=desc;$('#note').textContent=log;log=''
 $('#actions').replaceChildren();buttons=[];let holder=$('#actions');if(['classes','fork'].includes(m)){holder=document.createElement('div');holder.className='tiles';$('#actions').append(holder)}
 actions.forEach(([label,fn],i)=>{let b=document.createElement('button');b.innerHTML='<kbd>'+(i+1)+'</kbd>'+label;b.disabled=!fn;b.onclick=fn;holder.append(b);buttons.push(b)})
-$('#foot').innerHTML=foot||((m==='title'||m==='end')?'':hands.map((w,i)=>(i?'R　':'L　')+(w||'—')).join('　·　')+'　 |　'+(wounds.length?'Lost '+wounds.join(', '):'Intact')+(fixed.length?'　⚙ '+fixed.length:''))
+$('#foot').innerHTML=foot||((m==='title'||m==='end')?'':weaponLine()+'　 |　'+(wounds.length?'Lost '+wounds.join(', '):'Intact')+(fixed.length?'　⚙ '+fixed.length:''))
 $('#blind').style.background=m==='end'?'':eyes()===2?'#000e':eyes()?'linear-gradient(to '+(lost('Left eye')?'right':'left')+', black 5%, transparent 46%)':''
-$('main').scrollTop=0
+$('main').scrollTop=0;projectGem()
 }
 onkeydown=e=>{if(!document.getElementById('gate')&&!['SELECT','INPUT'].includes(e.target.tagName)&&!e.repeat&&!$('dialog').open&&!folio.open)buttons[+e.key-1]?.click()}
 function beast(a,type){
@@ -350,11 +361,11 @@ if(s===-1)blade(a,ghost?'Wand':'Axe',-.8,.93,.26,.9).rotation.z=.3
 box(a,gold,0,1.13,.49,.31,.31,.07,.785);box(a,eye,0,1.13,.54,.17,.17,.04,.785)
 }
 const classes={
-Rogue:['Dagger','Sword','Reads locks and disarms mechanisms. Steal trapped gold.'],
-Mage:['Orb','Wand','Reads curses and breaks wards. Cancel two incoming hits.'],
-Ranger:['Dagger','Bow','Tracks prey. +0.7s to react and a free bow shot. Snare enemies.'],
-Warrior:['Mace','Axe','Identifies foes by scent. Takes 4 less damage. Breach doors.'],
-Cleric:['Relic','Mace','Reads holy seals. Heals 7 after a win. Ward against death.']}
+Rogue:['Spear','Dagger','Reads locks and disarms mechanisms. Steal trapped gold.'],
+Mage:['Staff','Wand','Reads curses and breaks wards. Cancel two incoming hits.'],
+Ranger:['Bow','Dagger','Tracks prey. +0.7s to react and a free bow shot. Snare enemies.'],
+Warrior:['Hammer','Mace','Identifies foes by scent. Takes 4 less damage. Breach doors.'],
+Cleric:['Crozier','Mace','Reads holy seals. Heals 7 after a win. Ward against death.']}
 const names=Object.keys(classes),foes={
 Skeleton:[0,11,0,'TSO','Balanced'],
 Widow:[-3,10,-350,'TSTO','Quick bites'],
@@ -371,12 +382,12 @@ function sound(k){if(k==='theme')themeRequested=true;if(blocked()||!clips[k].vol
 clips.theme.volume=.25;clips.theme.loop=true
 for(let a of Object.values(clips).slice(1))a.volume=.52
 $('#sound').onclick=()=>{muted=!muted;$('#sound').textContent=muted?'♫ Off':'♫ On';if(muted)Object.values(clips).forEach(a=>a.pause());else sound('theme')}
-function title(){show('title','king','Curiosity killed the cat','','Deadcat · Beneath the Elkswood<br>Stoneslab, before the Pirate War',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates],['Chronicle · '+tally(),chronicle]],'v0.6.3　 ◆　 '+alias)}
-function help(){show('help','bone','Field notes','Race the crypt','Choose one door per floor. Examine treasures at your leisure. Tap loose items to take them. Keys open gate stashes. An equipped axe breaks boards for a free strike. Spend a class charge or enter normally. The Artificer joins you on floor five.<br><br>Only combat has a deadline. Parry thrusts, duck sweeps and sidestep crushing blows. Strike during openings or risk a hit. Without arms, sidestep thrusts and kick.<br><br>Tap a button or use its number. Escape time includes exploration and repairs.',[['Choose adventurer',selectClass],['Back',title]],'A killing blow lands first.')}
+function title(){show('title','king','Curiosity killed the cat','','Escape with as much gold as you dare.',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates],['Chronicle · '+tally(),chronicle]],'v0.7.0　 ◆　 '+alias)}
+function help(){show('help','bone','Field notes','Race the crypt','Choose one door per floor. Examine treasures at your leisure. Drag to search the walls and floor. Tap loose items to take them. Check Equipment for enemy weaknesses. Losing an arm draws your backup weapon. Keys open gate stashes. An equipped axe breaks boards for a free strike. Spend a class charge or enter normally. The Artificer joins you on floor five.<br><br>Only combat has a deadline. Parry thrusts, duck sweeps and sidestep crushing blows. Strike during openings or risk a hit. Without arms, sidestep thrusts and kick.<br><br>Tap a button or use its number. Escape time includes exploration and repairs.',[['Choose adventurer',selectClass],['Back',title]],'A killing blow lands first.')}
 function selectClass(){
 sound('theme')
-show('classes','empty','Aragonaut Games　 ◆　 Deadcat','Choose your adventurer','Choose who will enter the crypt.',names.map(n=>[ '<strong>'+n+'</strong><b>'+classes[n].slice(0,2).join(' · ')+'</b><span>'+classes[n][2]+'</span>',()=>start(n)]).concat([['Back',title]]),'Two class actions per descent · Passive talents always active')}
-function start(n){beginBooks();job=n;hands=classes[n].slice(0,2);unused=rooms.map((_,i)=>i);started=performance.now();fork()}
+show('classes','empty','Aragonaut Games　 ◆　 Deadcat','Choose your adventurer','Choose who will enter the crypt.',names.map(n=>[ '<strong>'+n+'</strong><b>'+classes[n][0]+' · 2H<br>Backup · '+classes[n][1]+'</b><span>'+classes[n][2]+'</span>',()=>start(n)]).concat([['Back',title]]),'Two class actions per descent · Passive talents always active')}
+function start(n){beginBooks();job=n;rearm();jewelRooms=shuffle([0,1,2,3,4,5,6,7,8]).slice(0,5);oldRooms=shuffle([0,1,2,3,4,5,6,7,8]).slice(0,2);unused=rooms.map((_,i)=>i);started=performance.now();fork()}
 const scraps=[
  ['The last cart out','Stoneslab · A carter’s tally','Twelve sacks of salt down Logpath. Eleven back. The twelfth went to an adventurer at the edge of the Elkswood. Asked me to wait by the cart until morning. Gave me a gold piece to make sure I would.','I waited three mornings.'],
  ['A name in the bark','A charcoal rubbing','Someone cut DEADCAT into the oldest oak root above the stair. Underneath, a dozen different hands have scratched the same little cat, each with one fewer life crossed out.','The last hand has drawn a bird.'],
@@ -401,8 +412,8 @@ function beginBooks(){
  bookFloors=[0,pick([2,3]),pick([4,5]),pick([6,7,8])]
 }
 function chronicle(){
- show('chronicle','empty','STONESLAB　◆　BEFORE THE PIRATE WAR','Chronicle · '+tally(),
- completeLore()?(slain?'The Vulture Lich has fallen. Its shadow still haunts Deadcat.':'The Vulture Lich awaits beyond the Marrow King. You may challenge it after every victory.'):'Beneath the Elkswood lies Deadcat, Rythibnal’s dungeon. Look for bound books in the crossroads. Collect every scrap to open the way beyond the throne.',
+ show('chronicle','empty','RECOVERED LEAVES','Chronicle · '+tally(),
+ completeLore()?(slain?'The Vulture Lich has fallen. Its shadow still haunts Deadcat.':'The Vulture Lich awaits beyond the Marrow King. You may challenge it after every victory.'):'Look for bound books in the crossroads. Collect every scrap to open the way beyond the throne.',
  [...scraps.map(([name],i)=>[(i+1)+' · '+(libraryPages.has(i)?name:'Undiscovered'),libraryPages.has(i)?()=>readScrap(i):null]),['Back to title',title]],savedLore?'Discoveries survive death.':'Storage unavailable · Session only')
 }
 const folio=document.createElement('dialog')
@@ -719,25 +730,46 @@ let trinkets=[],hintTimer
 function stash(){
  trinkets=[]
  let sides=shuffle([-1,1])
- finds.forEach((kind,j)=>{
+ let dir=pick([-1,1])
+ let hiding=shuffle([[dir*5.03,1.18,4.45],[dir*4.98,2.45,7.15],[dir*3.25,.16,5.98],[dir*1.42,.16,6.82],[dir*2.14,3.96,.98]])
+ let extras=depth%3===1?['Purse']:['Purse','Coffer']
+ ;[...finds,...extras].forEach((kind,j)=>{
  let side=sides[j],wall=kind==='Key'?true:kind==='Fang'?false:noise()<.5
  let x=side*(wall?1.98:1.65),z=wall?.73:4.35+noise()*.75,y=wall?.92+noise()*.38:.82
- if(wall){box(hall,iron,x,y,.53,.51,.87,.1);orb(hall,steel,x,y+.21,.64,.056)}
+ let hidden=j>=finds.length
+ if(hidden){
+  ;[x,y,z]=hiding[j-finds.length]
+  if(j>finds.length)x=-x
+  if(y>.5)stonework(hall,x,y-.235,z,.69,.14,.63)
+  else box(hall,iron,x,.015,z,.66,.06,.57,.06)
+ }else if(wall){box(hall,iron,x,y,.53,.51,.87,.1);orb(hall,steel,x,y+.21,.64,.056)}
  else{
  for(let i=0;i<3;i++)stonework(hall,x,.1+.2*i,z,.61,.19,.56)
  box(hall,gold,x,.58,z,.68,.05,.66)}
  let a=group(hall,x,y,z)
- if(kind==='Key'){
+ if(hidden){
+  if(Math.abs(x)>4)a.rotation.y=-Math.sign(x)*Math.PI/2
+  if(kind==='Purse'){
+   orb(a,0xa14f29,0,-.016,0,.176,.174,.136)
+   box(a,gold,0,.104,0,.172,.043,.145)
+   orb(a,0xca863e,0,.165,0,.106,.063,.083)
+   orb(a,'#ffdb79',0,0,.132,.047)
+  }else{
+   box(a,0x733a20,0,0,0,.454,.282,.31)
+   for(let u of [-1,1])box(a,steel,u*.155,0,0,.049,.304,.323)
+   box(a,gold,0,.02,.167,.09,.115,.034)
+  }
+ }else if(kind==='Key'){
  ring(a,'#ffdc62',0,.15,0,.128)
  box(a,'#ffdc62',0,-.103,0,.057,.34,.065)
  for(let h of [-.26,-.16])box(a,'#ffdc62',.056,h,0,.143,.052,.055)
  }else if(kind==='Fang')blade(a,'Fang',-.12,-.16,0,.84).rotation.z=-.48
  else if(kind==='Coin'){for(let h=0;h<5;h++)box(a,'#ffc649',0,h*.048-.18,0,.19,.04,.19,0,rod)}
  else{orb(a,'#fc3557',0,-.02,0,.165,.2,.165);box(a,gold,0,.19,0,.14,.16,.14);box(a,bone,0,.14,0,.2,.05,.2)}
- glow(a,0,.05,.05,kind==='Fang'?0x78eeff:0xffc048,.94)
+ glow(a,0,.05,.05,kind==='Fang'?0x78eeff:0xffc048,hidden?.55:.94)
  let b=document.createElement('button')
  b.className='find';b.setAttribute('aria-label','Take '+kind)
- if(!renderer)b.textContent=({Key:'🔑',Fang:'†',Tonic:'⚗',Coin:'◉'})[kind]
+ if(!renderer)b.textContent=({Key:'🔑',Fang:'†',Tonic:'⚗',Coin:'◉',Purse:'♢',Coffer:'▣'})[kind]
  $('#doors').append(b)
  let item={a,b,kind,taken:false}
  trinkets.push(item)
@@ -748,6 +780,7 @@ function stash(){
  if(kind==='Key'){keys++;msg='Brass key · Unlock a barred gate’s stash'}
  if(kind==='Fang'){fang=true;msg='Frostfang · Equip in Equipment for stronger dodges'}
  if(kind==='Tonic'){tonics++;msg='Tonic found · +30 life when used'}
+ if(hidden){let n=kind==='Purse'?7:13;gain(n);msg=kind+' · '+n+' gold'}
  if(kind==='Coin'){gain(8);msg='Found 8 gold'}
  refreshBag()
  clearTimeout(hintTimer);$('#walkHint').textContent=msg
@@ -757,9 +790,10 @@ function stash(){
 }
 function refreshBag(){$('#coin').textContent='◈ '+money+' g'+(keys?' · Key '+keys:'')}
 function projectLoot(ms){
- for(let {a,b,taken} of trinkets){
+ for(let {a,b,taken,kind} of trinkets){
  if(taken)continue
  let p=a.position.clone().project(hallCam)
+ if(!renderer&&['Purse','Coffer'].includes(kind))p.set(kind==='Purse'?-.69:.69,-.52,0)
  b.style.left=(50+p.x*50)+'%';b.style.top=(50-p.y*50)+'%'
  b.style.visibility=selected<0&&p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1?'visible':'hidden'
  }
@@ -976,9 +1010,40 @@ function cross(n,special){
  enter(i,e,b)
  },prefs.reduce?0:920)
 }
+
+let jewel=null,gemNeedsProjection=false
+const gemTap=document.createElement('button')
+gemTap.id='gemTap';gemTap.setAttribute('aria-label','Recover jewel')
+document.body.append(gemTap)
+function setJewel(){
+ jewel=null;gemTap.hidden=true
+ if(!jewelRooms.includes(index))return
+ jewel=group(scenery,pick([-1,1])*1.03,pick([1.17,1.51,1.78]),1.53)
+ box(jewel,gold,0,0,0,.136,.136,.044,.785)
+ box(jewel,'#44f4c6',0,0,.026,.092,.092,.015,.785)
+ box(jewel,'#fffad9',-.022,.024,.039,.032,.032,.01,.785)
+}
+function projectGem(){
+ if(mode!=='room'||!jewel){gemTap.hidden=true;return}
+ gemNeedsProjection=true
+ cam.updateMatrixWorld()
+ let p=renderer?jewel.position.clone().project(cam):new V3(Math.sign(jewel.position.x)*.74,.24,0)
+ let x=(.5+p.x*.5)*innerWidth,y=(.5-p.y*.5)*innerHeight
+ let top=$('header').getBoundingClientRect().bottom+21,bottom=$('section').getBoundingClientRect().top-21
+ gemTap.hidden=false;if(bottom<=top){x=innerWidth*.1;y=innerHeight*.33}
+ gemTap.style.left=Math.min(innerWidth-24,Math.max(24,x))+'px'
+ gemTap.style.top=(bottom<=top?y:Math.max(top,Math.min(bottom,y)))+'px'
+ gemTap.textContent=renderer?'':'◆'
+}
+gemTap.onclick=()=>{
+ if(mode!=='room'||!jewel||pauseBox.open)return
+ jewel.visible=false;jewel=null;gemTap.hidden=true
+ gain(11);log='Emerald recovered · +11 gold';room()
+}
+let jewelRooms=[]
 function enemyLife(e,b){if(e===lichName)return 210;return (depth===9?164:54+depth*5)+foes[e][0]+b}
 function reward(b){return (depth===9?100:10+depth*2)+b}
-function enter(i,e,b){index=i;dressRoom();enemy=e;bonus=b;unused=unused.filter(x=>x!==i);cleared=looted=seen=false;route.push(rooms[i]?.[0]||'Throne');if(stance){
+function enter(i,e,b){index=i;lock=i<9&&!oldRooms.includes(i)?makeLock(i):null;dressRoom();setJewel();enemy=e;bonus=b;unused=unused.filter(x=>x!==i);cleared=looted=seen=false;route.push(rooms[i]?.[0]||'Throne');if(stance){
  log=gifts[job][0]+' prepared.'
  if(job==='Rogue'){if(i===9)log='Poison blade · +4 damage per hit.';else{looted=true;gain(rooms[i][9]);log='You slip past the trap and steal '+rooms[i][9]+' gold.'}}
  }room()}
@@ -986,16 +1051,150 @@ function room(){
 let r=rooms[index],a=[]
 if(!cleared)a.push(['Fight · '+enemy,fight])
 else a.push(['Choose a door',()=>{depth++;fork()}])
-if(r&&!looted)a.push([r[1],trap])
+if(r&&!looted)a.push([lock?lock.name:r[1],trap])
 if(depth>=4)a.push(['The Artificer',smith])
 a.push([fang&&!hands.includes('Fang')?'Equipment · Fang':'Equipment',gear])
 if(tonics&&hp<maxhp())a.push(['Tonic +30 ('+tonics+')',()=>{tonics--;hp=Math.min(maxhp(),hp+30);room()}])
-show('room',cleared?looted?'empty':'chest':art(),cleared?'Passage open':foes[enemy][4]+'　·　'+enemyLife(enemy,bonus)+' HP',cleared?looted?'The stairs await':'One last look?':enemy,(cleared?'Leaving seals this chamber behind you.':'Combat starts on Fight. React before the bar runs out.')+(r&&!looted?' A '+kind(index).toLowerCase()+' trap guards '+r[9]+' gold.':'')+(depth===4?' The Artificer is here.':''),a)}
-function trap(){let r=rooms[index],gift=seen&&job===(magic(index)?'Mage':'Rogue')
+show('room',cleared?looted?'empty':'chest':art(),cleared?'Passage open':foes[enemy][4]+'　·　'+enemyLife(enemy,bonus)+' HP',cleared?looted?'The stairs await':'One last look?':enemy,(cleared?'Leaving seals this chamber behind you.':weaponName(held())+' · '+matchText(held())+'. Change in Equipment.')+(r&&!looted?' A '+kind(index).toLowerCase()+' trap guards '+r[9]+' gold.':'')+(depth===4?' The Artificer is here.':''),a)}
+function trap(){if(lock)return inspectLock();let r=rooms[index],gift=seen&&job===(magic(index)?'Mage':'Rogue')
 show('trap',index===6?'chest':'prop',kind(index)+' trap　◆　'+r[9]+' g',r[1],r[2]+(seen?'<br>'+r[3]:'')+(gift?'<br><b>'+job+' insight · '+r[4+safe[index]]+' is safe.</b>':''),[...seen?[]:[['Examine nearby',()=>{seen=true;trap()}]],[r[4],()=>take(0)],[r[5],()=>take(1)],['Leave it',room]])}
-const power={Sword:12,Mace:17,Axe:20,Fang:16,Dagger:14,Wand:17,Orb:14,Bow:18,Relic:14,Kick:7}
-function gear(){let rack=[...new Set([...classes[job].slice(0,2),'Sword','Mace','Axe',...(fang?['Fang']:[])])]
-show('gear','empty',job+'　·　'+tonics+' tonics','Equipment',classes[job][2]+(fang?'<br>Frostfang · Equip Fang for +4 counter damage on Duck and Sidestep.':'')+'<br>Tap either hand to cycle weapons. A second weapon adds 3 damage. Axes double incoming damage on a swing. Swords improve parries.<br>'+ (wounds.map(p=>p+' — '+effect(p)).join('<br>')||'No untreated injuries.')+(fixed.length?'<br>Mechanical replacements — '+fixed.join(', '):''),[...hands.map((w,i)=>[(i?'Right':'Left')+' · '+(w?w+' '+damage(w):'Lost')+' ↻',arm(i)?null:()=>{if(hands[1-i]==='Fang')rack=rack.filter(x=>x!=='Fang');hands[i]=rack[(rack.indexOf(w)+1)%rack.length];gear()}]),['Return',room],['Pause',openRunMenu]])}
+const power={Spear:19,Hammer:21,Crozier:19,Staff:19,Bow:18,Sword:14,Mace:15,Axe:17,Fang:16,Dagger:13,Wand:14,Kick:7}
+const longArms=['Hammer','Bow','Staff','Spear','Crozier']
+const affinity={
+ Skeleton:[['Hammer','Mace','Crozier'],['Dagger','Bow','Spear']],
+ Widow:[['Spear','Sword','Axe','Fang'],['Hammer','Mace']],
+ Golem:[['Hammer','Staff','Mace'],['Sword','Bow','Dagger','Fang']],
+ Goblin:[['Spear','Dagger','Fang','Axe'],['Staff','Crozier']],
+ Bloodwing:[['Bow','Spear','Dagger'],['Axe','Hammer','Mace']],
+ Wraith:[['Staff','Wand','Crozier','Fang'],['Hammer','Spear','Sword','Axe']],
+ 'Marrow King':[['Hammer','Crozier','Mace'],['Bow','Dagger']],
+ 'The Vulture Lich':[['Bow','Staff','Crozier','Fang'],['Hammer','Mace','Axe']]
+}
+function advantage(w,e=enemy){
+ let a=affinity[e]
+ return !a?0:a[0].includes(w)?8:a[1].includes(w)?-7:0
+}
+function damage(w){return Math.max(3,power[w]+advantage(w)-eyes()*3)}
+const held=()=>hands.find(Boolean)||'Kick'
+const grip=w=>longArms.includes(w)?2:w==='Kick'?0:1
+const usable=()=>2-Number(arm(0))-Number(arm(1))
+const weaponName=w=>w==='Fang'?'Frostfang':w
+const packArms=()=>[...new Set([...classes[job].slice(0,2),'Sword','Mace','Axe',...(fang?['Fang']:[])])]
+function equip(w){
+ if(!packArms().includes(w)||grip(w)>usable())return false
+ hands=grip(w)===2?[w,w]:arm(1)?[w,null]:[null,w]
+ return true
+}
+function rearm(){
+ hands=[null,null]
+ if(usable())equip(classes[job][usable()===2?0:1])
+}
+function weaponLine(){
+ let w=held()
+ return weaponName(w)+(grip(w)===2?' · Both hands':grip(w)?hands[0]?' · Left hand':' · Right hand':'')
+}
+function matchText(w){
+ let m=advantage(w)
+ return (damage(w)+(stance&&job==='Rogue'&&index===9?4:0))+' dmg'+(m>0?' · Strong +8':m<0?' · Resisted −7':'')
+}
+function gear(){
+ let rack=packArms(),w=held()
+ let label=usable()===2?'Both hands usable':usable()?'One hand usable · Repair your arm to wield two-handed weapons.':'No usable hands · Kick until the Artificer can help.'
+ let extra=w==='Sword'?'Stronger parries.':w==='Axe'?'Breaks boards. Double risk when trading blows.':w==='Fang'?'Stronger duck and sidestep counters.':w==='Bow'?'Free opening shot.':''
+ show('gear','empty',enemy+' · '+usable()+(usable()===1?' hand':' hands'),weaponName(w),label+'<br>'+extra+(wounds.length?'<br>'+wounds.map(p=>p+' — '+effect(p)).join('<br>'):''),
+ [...rack.map(v=>[(v===w?'✓ ':'')+weaponName(v)+' · '+grip(v)+'H<br><small>'+(grip(v)>usable()?'Needs '+grip(v)+' hands':matchText(v))+'</small>',grip(v)>usable()?null:()=>{equip(v);gear()}]),['Return',room]],'Damage includes enemy weaknesses and injuries.')
+}
+function drawWeapon(w){
+ if(w==='Kick')return
+ let d=hands[1]?1:-1,two=grip(w)===2
+ let h=blade(hero,w,d*Math.min(.44,cam.aspect*(w==='Hammer'?.46:.51)),-.31,-1.09,two?.39:.36)
+ if(w==='Bow')h.scale.x*=-1
+ h.rotation.z=d*(two?.084:.135)
+ if(two){
+  for(let j of [0,.34]){
+   let a=group(h,0,j,0)
+   box(a,0x4b3027,0,0,.06,.21,.21,.19)
+   for(let k=-1;k<=1;k++)box(a,0x956041,0,k*.056,.164,.205,.048,.047)
+   box(a,steel,0,-.11,.06,.236,.05,.202)
+  }
+ }
+}
+function makeLong(a,w){
+ box(a,0x69371e,0,.44,0,.085,1.84,.09)
+ for(let y of [-.43,.55,1.06,1.27])box(a,gold,0,y,0,.118,.058,.118)
+ if(w==='Hammer'){
+  box(a,iron,0,1.17,0,.58,.32,.296)
+  for(let s of [-1,1])box(a,steel,s*.255,1.17,0,.129,.356,.354)
+  box(a,gold,0,1.17,.16,.21,.21,.046,.785)
+ }else if(w==='Spear'){
+  orb(a,steel,0,1.36,0,.159,.382,.088)
+  box(a,bone,0,1.39,.072,.021,.42,.019)
+  box(a,red,.075,.93,0,.113,.35,.03,.26)
+ }else if(w==='Crozier'){
+  ring(a,gold,0,1.4,0,.185)
+  box(a,gold,0,1.39,0,.052,.49,.055)
+  box(a,gold,0,1.39,0,.46,.052,.055)
+  orb(a,'#fff9a0',0,1.39,.045,.087)
+ }else{
+  for(let s of [-1,1])box(a,gold,s*.122,1.29,0,.05,.39,.053,-s*.52)
+  orb(a,'#77dcff',0,1.46,0,.147,.235,.15)
+ }
+}
+let lock=null,oldRooms=[]
+function makeLock(j){
+ const number=n=>Math.floor(Math.random()*n)
+ const symbols=shuffle(['Oak','Moon','Wolf','Crown','Rook','Star']).slice(0,4)
+ const [a,b,c,d]=symbols
+ let x=number(6)+2,y=number(5)+2
+ function build(name,story,hint,options,answer){
+  return {name,story,hint,options:shuffle(options),answer,step:0}
+ }
+ switch(j){
+ case 0:{
+ let word=pick(['WOLF','LAMB','HORN','DAWN','DUSK','WIND','SALT','RUST'])
+ let [u,v,w,z]=word
+ return build('The mirror slit','A silver plate reads <b>'+word+'</b>. Four shutters cover the eyehole.','The engraving on the back reads CAT where the front reads TAC. Read the letters in reverse.',[word,z+w+v+u,v+u+z+w,w+z+u+v],[z+w+v+u])}
+ case 1:{
+ let order=shuffle([a,b,c])
+ return build('The jaw lock','Three catches line the lion’s mouth. A wrong pull shuts the jaws.','The '+order[1]+' follows the '+order[0]+'. The '+order[2]+' must come after both.',[a,b,c],order)}
+ case 2:{
+ let total=2*x+y
+ return build('The bell weights','The left pan holds two iron weights of '+x+' oz and a '+y+' oz bell. The right holds a '+x+' oz stone.','Add one weight to the right so both sides balance. The bell stays on the scale.',[x+y,y,total,total+1].map(n=>n+' oz'),[(x+y)+' oz'])}
+ case 3:{
+ let h=shuffle([2,4,6,8]),ord=[...symbols].sort((l,r)=>h[symbols.indexOf(l)]-h[symbols.indexOf(r)])
+ let short=number(2)
+ return build('The four tapers',symbols.map((s,i)=>s+' · '+h[i]+' inches').join('　/　'),'All were lit together and burn at the same rate. Snuff the '+(short?'first two that would burn out, shortest first.':'last two that would burn out, tallest first.'),symbols,short?ord.slice(0,2):ord.reverse().slice(0,2))}
+ case 4:{
+ let n=number(5)+3,cw=number(2)
+ return build('The brass flock','A chain of '+n+' meshed gears drives the bird. Gear 1 turns '+(cw?'clockwise':'anticlockwise')+'.','Each gear turns opposite its neighbour. Set gear '+n+' to its natural direction and match the '+x+' notches on the spring.', ['Clockwise','Anticlockwise'].flatMap(v=>[v+' · '+x,v+' · '+(x+1)]),[(Boolean(cw)===(n%2===1)?'Clockwise':'Anticlockwise')+' · '+x])}
+ case 5:{
+ let melody=[a,c,b],rev=number(2)
+ return build('The silent chimes','The bells flash in order. <b>'+melody.join(' · ')+'</b>.','The inscription says “'+(rev?'The echo returns from the far end. Play the notes backwards.':'The first sound is swallowed. Repeat only the last two in order.')+'”',symbols,rev?melody.reverse():melody.slice(1))}
+ case 6:{
+ let course=shuffle(['North','East','South','West']),drift=number(2)
+ let compass=['North','East','South','West'],i=compass.indexOf(course[0])
+ return build('The sluice stones','The ferryman faces '+course[0]+'. Water rises around four compass stones.','Step one quarter turn to his '+(drift?'right':'left')+', then cross to the opposite stone.',compass,[compass[(i+(drift?1:3))%4],compass[(i+(drift?3:1))%4]])}
+ case 7:{
+ let phase=['New','Waxing','Full','Waning'],i=number(4),n=number(3)+1
+ return build('The lunar dial','The lens shows '+phase[i]+'. Advance it '+n+' mark'+(n===1?'':'s')+'.','The dial repeats in this order. New → Waxing → Full → Waning → New. Count from the next mark.',phase,[phase[(i+n)%4]])}
+ case 8:{
+ let liable=pick([a,b,c]),lies=liable===a?['The seal is '+b,'The seal is '+c,'The seal is '+a]:liable===b?['The seal is '+c,'The seal is '+a,'The seal is '+b]:['The seal is '+a,'The seal is '+b,'The seal is '+c]
+ return build('The false witnesses','Three masks guard the purse.<br>'+[a,b,c].map((s,i)=>s+' says “'+lies[i]+'.”').join('<br>'),'Only the '+c+' tells the truth. Press the seal it names, then press the mask that spoke truly.',[a,b,c],[liable,c])}
+ }
+}
+function inspectLock(){
+ let l=lock,r=rooms[index]
+ let gift=seen&&job===(magic(index)?'Mage':'Rogue')
+ let progress=l.step?'<br><b>Set · '+l.answer.slice(0,l.step).join(' → ')+'</b>':''
+ show('trap','prop',kind(index)+' · '+r[9]+' g · '+(l.step+1)+' / '+l.answer.length,l.name,l.story+(seen?'<br>'+l.hint:'')+progress+(gift?'<br><b>'+job+' insight · '+l.answer[l.step]+'</b>':''),
+ [...(seen?l.options.map(v=>[v,()=>chooseRune(v)]):[['Examine nearby',()=>{seen=true;inspectLock()}]]),['Leave it',room]],'At risk · '+r[6])
+}
+function chooseRune(v){
+ if(mode!=='trap'||!lock||!seen||looted||!lock.options.includes(v))return
+ if(v!==lock.answer[lock.step])return take(1-safe[index])
+ if(++lock.step===lock.answer.length)return take(safe[index])
+ inspectLock()
+}
 function fight(){turn=0;foe=enemyLife(enemy,bonus);pattern=foes[enemy][3];if(enemy==='Wraith')pattern=shuffle(['T','C','S']).join('')+'O'
 if(axeOpening){pattern='O'+pattern;log='Boards split · Free strike!'}
 if(stance&&job==='Warrior'){let impact=Math.min(foe-1,18);foe-=impact;pattern='O'+pattern;log='Breach · '+impact+' damage. Strike now!'}
@@ -1003,14 +1202,12 @@ if(stance&&job==='Ranger'){pattern='OO'+pattern;log='Caught in the snare.'}
 if(job==='Ranger'&&hands.includes('Bow')){foe-=9;log='First shot　−9 life'}combat()}
 const moves={T:'Thrust',S:'Sweep',C:'Crush',O:'Opening'}
 function move(n=0){let start=Number(axeOpening)+(stance?(job==='Warrior'?1:job==='Ranger'?2:0):0),t=turn+n;return t<start?'O':pattern[start+(t-start)%(pattern.length-start)]}
-function damage(w){return Math.max(3,power[w]-(w==='Mace'&&index===9?4:0)+(hands.every(Boolean)?3:0)-eyes()*3)}
 function incoming(){return move()==='O'?0:foes[enemy][1]-(job==='Warrior'?4:0)}
 function combat(){
-let m=move(),a=hands.map((w,i)=>[w?(i?'R · ':'L · ')+w+' '+damage(w):'Lost arm',w?()=>act(w):null])
-if(!hands.some(Boolean))a[0]=['Kick '+damage('Kick'),()=>act('Kick')]
+let m=move(),w=held(),a=[[weaponName(w)+' · '+matchText(w),()=>act(w)]]
 a.push(['Parry',hands.some(Boolean)?()=>act('T'):null],['Duck',()=>act('S')],['Sidestep',()=>act('C')])
 if(hero)cam.remove(hero);hero=group(cam);if(!cam.parent)scene.add(cam)
-hands.forEach((w,i)=>{if(w)blade(hero,w,(i?1:-1)*Math.min(.52,cam.aspect*.36),-.49,-1.13,.48).rotation.z=i?.25:-.25})
+drawWeapon(w)
 let ms=Math.max(1650,4050-(enemy===lichName&&enraged?550:0)-depth*210+foes[enemy][2]+(job==='Ranger'?700:0)-(bonus===45?250:0))
 let response={T:hands.some(Boolean)?'Parry':'Sidestep',S:'Duck',C:'Sidestep',O:'Strike'}
 show('fight',art(),enemy+'　◆　'+foe+' life'+(ward?' · Ward '+ward:''),moves[m]+'　·　'+(m==='O'?'Strike now':incoming()+' damage'),'<div id=meter><div></div></div><b>'+(ms/1000).toFixed(1)+'s'+(depth<2?'　·　'+response[m]:'')+(lost('Hearing')?'':'　·　Next '+moves[move(1)])+'</b>',a,(hands.some(Boolean)?'Parry':'Sidestep')+' thrusts　 ·　 Duck sweeps　 ·　 Sidestep crushes')
@@ -1018,7 +1215,7 @@ $('#meter div').animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{durat
 deadline=performance.now()+ms;alarm=setTimeout(()=>act('!'),ms)}
 function counter(m){if(hands.includes('Fang')&&['S','C'].includes(m))return 9;return m==='O'?0:m==='T'&&hands.includes('Sword')?10:hands.some(Boolean)?5:2}
 function act(w){
-if(mode!=='fight'||pauseBox.open)return
+if(mode!=='fight'||pauseBox.open||(w.length>1&&w!==held()))return
 clearTimeout(alarm);if(performance.now()>deadline)w='!'
 let m=move(),attack=w.length>1,ok=!attack&&m!=='O'&&(w===m&&(w!=='T'||hands.some(Boolean))||m==='T'&&!hands.some(Boolean)&&w==='C')
 let dealt=attack?damage(w):ok?counter(m):0
@@ -1043,16 +1240,16 @@ if(index===9)return throneChoice()
 return room()}combat()}
 function take(i){
 let fed=0,protect=false,r=rooms[index];looted=true
-if(i===safe[index]){gain(r[9]);log=r[8]+'　+'+r[9]+' g'}
-else{let p=r[6];wounds.push(p);scars++;if(parts.indexOf(p)<2)hands[parts.indexOf(p)]=null;hit(9);hp=Math.min(hp,maxhp());log=r[7]+' Lost '+p.toLowerCase()+'. '+effect(p)}
+if(i===safe[index]){gain(r[9]);log=(lock?'The catch releases.':r[8])+'　+'+r[9]+' g'}
+else{let p=r[6];wounds.push(p);scars++;if(parts.indexOf(p)<2)rearm();hit(9);hp=Math.min(hp,maxhp());log=(lock?'The trap springs.':r[7])+' Lost '+p.toLowerCase()+'. '+effect(p)}
 if(enemy===lichName)log+=(fed?' · Fed +'+fed:'')+(enraged?' · Frenzy':'')
 if(protect)log='Time folds. Hit cancelled · '+ward+' remaining.'
 if(!hp&&job==='Cleric'&&ward){ward=0;hp=35;log='The seal breaks. You return with 35 life.'}
 if(!hp)return end(false)
 show('result','empty',i===safe[index]?'Tithe collected':'Permanent injury',i===safe[index]?'A clean escape':r[6]+' lost',i===safe[index]?'The mechanism falls silent.':'The Artificer offers mechanical replacements from chamber five.',[['Continue',room]])}
-function effect(p){return ['Cannot equip a left weapon.','Cannot equip a right weapon.','Reduced sight and strike damage.','Reduced sight and strike damage.','Dodges cause strain.','Dodges cause strain.','Each attack costs 2 life.','No advance warning of the next move.','Maximum life reduced to 64.'][parts.indexOf(p)]}
+function effect(p){return ['Two-handed weapons require both arms.','Two-handed weapons require both arms.','Reduced sight and strike damage.','Reduced sight and strike damage.','Dodges cause strain.','Dodges cause strain.','Each attack costs 2 life.','No advance warning of the next move.','Maximum life reduced to 64.'][parts.indexOf(p)]}
 function smith(){
-let a=wounds.map(p=>{let j=parts.indexOf(p);return [rep[j]+' · '+p+' · '+cost[j]+' g',money>=cost[j]?()=>{money-=cost[j];fixed.push(p);wounds.splice(wounds.indexOf(p),1);if(j<2)hands[j]='Sword';log=rep[j]+' fitted. '+p+' restored.';smith()}:null]})
+let a=wounds.map(p=>{let j=parts.indexOf(p);return [rep[j]+' · '+p+' · '+cost[j]+' g',money>=cost[j]?()=>{money-=cost[j];fixed.push(p);wounds.splice(wounds.indexOf(p),1);if(j<2)rearm();log=rep[j]+' fitted. '+p+' restored.';smith()}:null]})
 if(hp<maxhp())a.push(['Mend 25 life · 16 g',money>=16?()=>{money-=16;hp=Math.min(maxhp(),hp+25);smith()}:null])
 a.push(['Return',room]);show('smith','smith','The Copper Works','The Artificer','“Flesh is a one-time arrangement. Brass, I can service.”<br>'+(wounds.length?'A replacement restores function for this descent.':'All parts in working order.'),a)}
 function prop(a){
@@ -1084,10 +1281,10 @@ box(p,iron,.6,1,0,.13,.47,.47,.36);orb(p,steel,-.67,.53,0,.17)
 skull(p,.82,false);orb(p,red,-.38,.27,.2,.31);orb(p,bone,.38,.27,.2,.29)
 }
 }
-const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=11
+const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=12
 let scores=[],remote=[],status='',persist=true,rankBy='gold',filter='Overall',world=false
 try{scores=JSON.parse(localStorage.getItem('dc2runs')||'[]').filter(valid)}catch{persist=false}
-function valid(v){return v&&names.includes(v.job)&&/^[A-Za-z0-9_-]{1,39}$/.test(v.name)&&['gold','hp','mods','time'].every(k=>Number.isSafeInteger(v[k]))&&v.gold>=0&&v.gold<=925&&v.hp>0&&v.hp<=100&&v.mods>=0&&v.mods<=9&&v.time>=0&&v.time<8640000}
+function valid(v){return v&&names.includes(v.job)&&/^[A-Za-z0-9_-]{1,39}$/.test(v.name)&&['gold','hp','mods','time'].every(k=>Number.isSafeInteger(v[k]))&&v.gold>=0&&v.gold<=1500&&v.hp>0&&v.hp<=100&&v.mods>=0&&v.mods<=9&&v.time>=0&&v.time<8640000}
 function clock(t){return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function end(win){let elapsed=Math.floor((performance.now()-started)/1000)
 if(win){last={job,name:alias,time:elapsed,gold:money,hp,mods:fixed.length};scores.unshift(last);try{localStorage.setItem('dc2runs',JSON.stringify(scores))}catch{persist=false}}
@@ -1211,9 +1408,9 @@ function updates(){
  if(newBuild)actions.push(['Update & restart',applyUpdate])
  actions.push(['Username · '+alias,profile],['Check for updates',()=>checkVersion(false)])
  if(mobile?.previous)actions.push(['Restore build '+mobile.previous,()=>show('restore','empty','Updates','Restore the previous game?','Your username and local scores will be retained.',[['Restore & restart',()=>mobile.restore()],['Cancel',updates]],'')])
- if(!mobile||(mobile.apkBuild||0)<9)actions.push(['Download APK',()=>location.href=host+'Deadcat.apk?build=11'])
+ if(!mobile||(mobile.apkBuild||0)<9)actions.push(['Download APK',()=>location.href=host+'Deadcat.apk?build=12'])
  actions.push(['Back to title',title])
- show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.6.3</b><br>'+(mobile&&(mobile.apkBuild||0)<9?'Install the new APK over this app to centre the launcher icon. Keep the existing app installed.':'Pause to adjust sound and motion, resume or return to the main menu.')+'',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
+ show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.7.0</b><br>'+(mobile&&(mobile.apkBuild||0)<9?'Install the new APK over this app to centre the launcher icon. Keep the existing app installed.':'Two-handed weapons, creature weaknesses, hidden caches and new puzzles.')+'',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
 }
 async function checkVersion(silent){
  if(busy)return;busy=true;if(!silent)updates()
