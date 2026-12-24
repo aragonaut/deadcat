@@ -74,7 +74,57 @@ body[data-view=chronicle] #actions button:last-child,body[data-view=title] #acti
 <main><div id=intro><small>Aragonaut Games　 ◆　 Presents</small><h1>DEADCAT</h1><div class=tag>—　 The Nine Tithes　 —</div></div>
 <header hidden style="display:none"><div id=hp></div><div id=loc></div><div id=coin></div></header>
 <section><div id=tag class=tag></div><h2></h2><div id=note aria-live=polite></div><div id=desc style="margin:9px auto 12px;line-height:1.4"></div><div id=actions></div><div id=foot></div></section></main>
-<dialog><h2>Abandon this descent?</h2><p>Your gold and progress will be lost.</p><button onclick="document.querySelector('dialog').close()">Stay</button> <button onclick="restartGame()">Abandon</button></dialog>
+<button id="runMenu" hidden aria-haspopup="dialog">Ⅱ Pause</button>
+<dialog id="pauseBox" aria-labelledby="exitTitle">
+<small id=pauseCaption>Deadcat</small><h2 id=exitTitle>Paused</h2>
+<div id=settings>
+<label for=musicVol>Music <output id=musicLevel></output></label>
+<input id=musicVol type=range min=0 max=100 step=1>
+<label for=fxVol>Sound effects <output id=fxLevel></output></label>
+<input id=fxVol type=range min=0 max=100 step=1>
+<div class=toggles>
+<label><input id=muteAll type=checkbox> Mute all</label>
+<label><input id=lessMotion type=checkbox> Reduced motion</label>
+</div>
+<button id=stayRun autofocus>Resume</button> <button id=exitRun>Main menu</button>
+</div>
+<div id=confirmRun hidden><p>You’ll lose this run and its gold. Your Chronicle, username and saved scores will stay.</p>
+<button id=cancelExit>Go back</button> <button id=confirmExit>Leave run</button></div>
+</dialog>
+<style>
+#runMenu{position:fixed;left:9px;top:6px;z-index:8;min-height:36px;padding:6px 10px;font:14px system-ui;pointer-events:auto}
+body.crossing #runMenu{visibility:hidden}
+#pauseBox{width:min(390px,92vw);padding:22px 14px;border:1px solid #d5b177;box-shadow:inset 0 0 0 5px #080e15,0 12px 48px #0009}
+#pauseBox{background:linear-gradient(145deg,#1b2930,#091015 75%);max-height:94dvh;overflow:auto;overscroll-behavior:contain}
+#settings{padding:0 7px}
+#settings label{display:flex;align-items:center;justify-content:space-between;font:15px system-ui;color:#f6e5c9}
+#settings output{color:#f6c477;font-variant-numeric:tabular-nums;font-size:14px}
+#settings input{accent-color:#ecb865}
+#settings input[type=range]{width:100%;height:32px;margin:0 0 9px;display:block;cursor:pointer}
+#settings .toggles{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;border-block:1px solid #78604388;margin:2px auto 17px}
+#settings .toggles label{min-height:46px;gap:6px;font-size:14px;cursor:pointer}
+#settings input[type=checkbox]{width:19px;height:19px;margin:0}
+#pauseBox #stayRun,#confirmExit{background:linear-gradient(#813621,#482118)}
+#pauseBox #exitRun{background:#162027}
+#pauseBox h2{margin:7px 0 18px}
+#pauseBox [hidden],#runMenu:not([hidden])~#sound,body.crossing #sound{display:none}
+body:has(#runMenu:not([hidden])) #sound{display:none}
+#runMenu{min-height:40px;top:4px}
+@media(max-height:460px){
+ #pauseBox{padding:10px 15px;width:min(490px,94vw)}
+ #pauseCaption{display:none}#pauseBox h2{margin:2px auto 7px;font-size:21px}
+ #settings input[type=range]{height:27px;margin-bottom:2px}
+ #settings .toggles{margin:2px 0 7px}#settings .toggles label{min-height:36px}
+}
+
+#pauseBox::backdrop{background:#03060bdb}
+#pauseBox h2{font:25px Georgia;color:#ffdf9e;margin:14px auto 8px}
+#pauseBox p{line-height:1.45;margin:12px auto 20px;max-width:320px}
+#pauseBox button{min-width:41%}
+#exitRun{background:linear-gradient(#813621,#482118)}
+@media(min-height:521px),(max-width:700px){body[data-view] main header{margin-top:38px}}
+@media(max-height:520px) and (min-width:701px){body[data-view] main header{width:calc(100% - 160px)}}
+</style>
 <style>
 body[data-view=classes] #shade,body[data-view=board] #shade,body[data-view=fork] #shade{background:linear-gradient(#03081072,#030910ed 60%)}
 body[data-view=classes] section,body[data-view=board] section,body[data-view=fork] section{margin:auto;padding:3vh 0}
@@ -93,7 +143,7 @@ body[data-view=fight] section{padding-top:0;background:linear-gradient(transpare
 @media(max-width:540px){.tiles{grid-template-columns:1fr 1fr}.tiles button{padding:10px 5px}.tiles strong{font-size:18px}.tiles span,table{font-size:12px}.tiles button:last-child:nth-child(odd){grid-column:span 2}#intro{margin-top:26px}header{font-size:14px}#hp{width:29vw}}
 @media(max-height:520px){header{margin-top:0;width:80%}body[data-view=fight] #actions{display:flex}body[data-view=fight] #actions button{padding:7px}body[data-view=fight] #foot{display:none}}
 </style>
-<button id=sound>♫ On</button>
+<button id=sound>Options</button>
 <script>/*
 The MIT License
 
@@ -223,9 +273,9 @@ orb(a,'#ffcf66',0,1.3,0,.15);light(a,0xffb832,0,1.59,.38,4,3)
 function resize(){if(!renderer)return;renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.86?63:48;cam.updateProjectionMatrix()}
 onresize=resize;resize()
 function draw(ms){
-requestAnimationFrame(draw);if(!renderer)return;if(mode==='fork'){drawHall(ms);return}
+requestAnimationFrame(draw);if(!renderer||pauseBox.open)return;if(mode==='fork'){drawHall(ms);return}
 let t=ms*.001,f=mode==='title',d=Math.max(0,1-(ms-anim)/360),k=Math.max(0,1-(ms-shake)/280)
-cam.position.set(Math.sin(t*.43)*.08+k*.075*Math.sin(82*t),1.63+.017*Math.sin(t*2),f?7.45:cam.aspect<.86?6.15:6.7)
+cam.position.set((prefs.reduce?0:Math.sin(t*.43)*.08)+k*.075*Math.sin(82*t),1.63+(prefs.reduce?0:.017*Math.sin(t*2)),f?7.45:cam.aspect<.86?6.15:6.7)
 cam.lookAt(0,f?2.1:cam.aspect<.86?.48:.83,1.45)
 actor.rotation.y=.085*Math.sin(t*1.4);actor.position.z=(index===9&&!f?.82:1.45)-.48*Math.sin(d*3.14)+k*.45
 if(hero){hero.visible=mode==='fight';hero.rotation.z=.08*Math.sin(t*2)+Math.sin(d*3.14)*1.6}
@@ -249,9 +299,9 @@ const parts=['Left arm','Right arm','Left eye','Right eye','Left leg','Right leg
 let hp=100,money=0,index=0,wounds=[],fixed=[],hands=['Mace','Sword'],foe,turn,cleared=false,looted=false,seen=false,log='',back,earned=0,scars=0,tonics=2,visits=0,buttons=[],safe=[1,0,1,0,1,0,0,1,0],patterns=['TOS','SOT','CTO','TSO','SOC','CSTO','TCSO','STCO','CTSO','TCOSCTOS']
 const lost=p=>wounds.includes(p),arm=i=>lost(parts[i]),eyes=()=>+lost(parts[2])+lost(parts[3]),legs=()=>+lost(parts[4])+lost(parts[5]),maxhp=()=>lost('Heart')?64:100
 function gain(n){sound("coin");money+=n;earned+=n}
-function hit(n){if(!n)return;sound("hurt");hp=Math.max(0,hp-n);shake=performance.now();$('#hit').animate([{opacity:.9},{opacity:0}],450)}
+function hit(n){if(!n)return;sound("hurt");hp=Math.max(0,hp-n);shake=prefs.reduce?0:performance.now();$('#hit').animate([{opacity:.9},{opacity:0}],450)}
 function show(m,v,t,h,desc,actions,foot=''){
-mode=m;document.body.dataset.view=m;model(v)
+mode=m;runButton.hidden=!['fork','room','fight','trap','result','smith','gear','challenge','escape'].includes(m);document.body.dataset.view=m;model(v)
 $('header').style.display=['title','classes','board','help','profile','updates','restore','chronicle'].includes(m)?'none':'flex';$('#intro').style.display=m==='title'?'':'none'
 $('#hp').innerHTML='<b>Life　'+hp+' / '+maxhp()+'</b><i><em style="width:'+hp/maxhp()*100+'%"></em></i>'
 $('#coin').textContent='◈ '+money+' g'
@@ -317,11 +367,11 @@ let job='Rogue',depth=0,unused=[],enemy='Skeleton',bonus=0,choices,started=0,pat
 const pick=xs=>xs[Math.floor(Math.random()*xs.length)],shuffle=xs=>{let a=xs.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const art=()=>enemy==='Skeleton'?'bone':enemy==='Marrow King'?'king':enemy
 const magic=i=>[3,5,7,8].includes(i),kind=i=>magic(i)?'Magical':'Mechanical'
-function sound(k){if(k==='theme')themeRequested=true;if(blocked())return;let a=clips[k];if(k!=='theme')a.currentTime=0;a.play().catch(()=>{})}
+function sound(k){if(k==='theme')themeRequested=true;if(blocked()||!clips[k].volume)return;let a=clips[k];if(k!=='theme')a.currentTime=0;a.play().catch(()=>{})}
 clips.theme.volume=.25;clips.theme.loop=true
 for(let a of Object.values(clips).slice(1))a.volume=.52
 $('#sound').onclick=()=>{muted=!muted;$('#sound').textContent=muted?'♫ Off':'♫ On';if(muted)Object.values(clips).forEach(a=>a.pause());else sound('theme')}
-function title(){show('title','king','Curiosity killed the cat','','Deadcat · Beneath the Elkswood<br>Stoneslab, before the Pirate War',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates],['Chronicle · '+tally(),chronicle]],'v0.6.1　 ◆　 '+alias)}
+function title(){show('title','king','Curiosity killed the cat','','Deadcat · Beneath the Elkswood<br>Stoneslab, before the Pirate War',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates],['Chronicle · '+tally(),chronicle]],'v0.6.3　 ◆　 '+alias)}
 function help(){show('help','bone','Field notes','Race the crypt','Choose one door per floor. Examine treasures at your leisure. Tap loose items to take them. Keys open gate stashes. An equipped axe breaks boards for a free strike. Spend a class charge or enter normally. The Artificer joins you on floor five.<br><br>Only combat has a deadline. Parry thrusts, duck sweeps and sidestep crushing blows. Strike during openings or risk a hit. Without arms, sidestep thrusts and kick.<br><br>Tap a button or use its number. Escape time includes exploration and repairs.',[['Choose adventurer',selectClass],['Back',title]],'A killing blow lands first.')}
 function selectClass(){
 sound('theme')
@@ -465,7 +515,7 @@ function reading([i,e,b]){
 }
 const V3=T.Vector3, hallCam=new T.PerspectiveCamera(60,1,.04,40), ray=new T.Raycaster()
 const hoop=new T.TorusGeometry(1,.105,5,16),rod=new T.CylinderGeometry(1,1,1,10),flat=new T.PlaneGeometry()
-const clampHall=(x,a,b)=>Math.min(b,Math.max(a,x)),easyMotion=matchMedia('(prefers-reduced-motion:reduce)')
+const clampHall=(x,a,b)=>Math.min(b,Math.max(a,x)),easyMotion={get matches(){return prefs.reduce}}
 let hall,exits=[],embers=[],targets=[],lights=[],pose,goal,walkLast,pan,openingAt=0,torchTexture,rockSeed=3
 function noise(){rockSeed=rockSeed*16807%2147483647;return rockSeed/2147483647}
 function stonework(g,x,y,z,w,h,d,r=0){return box(g,stone[Math.floor(noise()*stone.length)],x,y,z,w,h,d,r)}
@@ -871,7 +921,7 @@ function useHall(){
  $('#survey').onclick=hallReset
 }
 addEventListener('keydown',e=>{
- if(folio.open||mode!=='fork'||locked||e.repeat)return
+ if(pauseBox.open||folio.open||mode!=='fork'||locked||e.repeat)return
  if(e.key==='Escape'){hallReset();return}
  if(!renderer||selected>=0)return
  let k=e.key.toLowerCase()
@@ -924,7 +974,7 @@ function cross(n,special){
  stance=special
  if(special){spent++;ward=job==='Mage'?2:job==='Cleric'?1:0}
  enter(i,e,b)
- },matchMedia('(prefers-reduced-motion: reduce)').matches?0:920)
+ },prefs.reduce?0:920)
 }
 function enemyLife(e,b){if(e===lichName)return 210;return (depth===9?164:54+depth*5)+foes[e][0]+b}
 function reward(b){return (depth===9?100:10+depth*2)+b}
@@ -945,7 +995,7 @@ function trap(){let r=rooms[index],gift=seen&&job===(magic(index)?'Mage':'Rogue'
 show('trap',index===6?'chest':'prop',kind(index)+' trap　◆　'+r[9]+' g',r[1],r[2]+(seen?'<br>'+r[3]:'')+(gift?'<br><b>'+job+' insight · '+r[4+safe[index]]+' is safe.</b>':''),[...seen?[]:[['Examine nearby',()=>{seen=true;trap()}]],[r[4],()=>take(0)],[r[5],()=>take(1)],['Leave it',room]])}
 const power={Sword:12,Mace:17,Axe:20,Fang:16,Dagger:14,Wand:17,Orb:14,Bow:18,Relic:14,Kick:7}
 function gear(){let rack=[...new Set([...classes[job].slice(0,2),'Sword','Mace','Axe',...(fang?['Fang']:[])])]
-show('gear','empty',job+'　·　'+tonics+' tonics','Equipment',classes[job][2]+(fang?'<br>Frostfang · Equip Fang for +4 counter damage on Duck and Sidestep.':'')+'<br>Tap either hand to cycle weapons. A second weapon adds 3 damage. Axes double incoming damage on a swing. Swords improve parries.<br>'+ (wounds.map(p=>p+' — '+effect(p)).join('<br>')||'No untreated injuries.')+(fixed.length?'<br>Mechanical replacements — '+fixed.join(', '):''),[...hands.map((w,i)=>[(i?'Right':'Left')+' · '+(w?w+' '+damage(w):'Lost')+' ↻',arm(i)?null:()=>{if(hands[1-i]==='Fang')rack=rack.filter(x=>x!=='Fang');hands[i]=rack[(rack.indexOf(w)+1)%rack.length];gear()}]),['Return',room],['Restart',()=>$('dialog').showModal()]])}
+show('gear','empty',job+'　·　'+tonics+' tonics','Equipment',classes[job][2]+(fang?'<br>Frostfang · Equip Fang for +4 counter damage on Duck and Sidestep.':'')+'<br>Tap either hand to cycle weapons. A second weapon adds 3 damage. Axes double incoming damage on a swing. Swords improve parries.<br>'+ (wounds.map(p=>p+' — '+effect(p)).join('<br>')||'No untreated injuries.')+(fixed.length?'<br>Mechanical replacements — '+fixed.join(', '):''),[...hands.map((w,i)=>[(i?'Right':'Left')+' · '+(w?w+' '+damage(w):'Lost')+' ↻',arm(i)?null:()=>{if(hands[1-i]==='Fang')rack=rack.filter(x=>x!=='Fang');hands[i]=rack[(rack.indexOf(w)+1)%rack.length];gear()}]),['Return',room],['Pause',openRunMenu]])}
 function fight(){turn=0;foe=enemyLife(enemy,bonus);pattern=foes[enemy][3];if(enemy==='Wraith')pattern=shuffle(['T','C','S']).join('')+'O'
 if(axeOpening){pattern='O'+pattern;log='Boards split · Free strike!'}
 if(stance&&job==='Warrior'){let impact=Math.min(foe-1,18);foe-=impact;pattern='O'+pattern;log='Breach · '+impact+' damage. Strike now!'}
@@ -968,11 +1018,11 @@ $('#meter div').animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{durat
 deadline=performance.now()+ms;alarm=setTimeout(()=>act('!'),ms)}
 function counter(m){if(hands.includes('Fang')&&['S','C'].includes(m))return 9;return m==='O'?0:m==='T'&&hands.includes('Sword')?10:hands.some(Boolean)?5:2}
 function act(w){
-if(mode!=='fight')return
+if(mode!=='fight'||pauseBox.open)return
 clearTimeout(alarm);if(performance.now()>deadline)w='!'
 let m=move(),attack=w.length>1,ok=!attack&&m!=='O'&&(w===m&&(w!=='T'||hands.some(Boolean))||m==='T'&&!hands.some(Boolean)&&w==='C')
 let dealt=attack?damage(w):ok?counter(m):0
-if(dealt&&stance&&job==='Rogue'&&index===9)dealt+=4;foe-=dealt;if(dealt){anim=performance.now();sound('strike')}
+if(dealt&&stance&&job==='Rogue'&&index===9)dealt+=4;foe-=dealt;if(dealt){anim=prefs.reduce?0:performance.now();sound('strike')}
 let loss=(foe>0&&!ok?incoming()*(w==='Axe'?2:1):0)+(attack&&lost('Lungs')?2:0)+(ok&&w!=='T'?Math.min(hp-1,legs()*2):0)
 let fed=0
 if(enemy===lichName&&foe>0){
@@ -1034,7 +1084,7 @@ box(p,iron,.6,1,0,.13,.47,.47,.36);orb(p,steel,-.67,.53,0,.17)
 skull(p,.82,false);orb(p,red,-.38,.27,.2,.31);orb(p,bone,.38,.27,.2,.29)
 }
 }
-const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=9
+const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=11
 let scores=[],remote=[],status='',persist=true,rankBy='gold',filter='Overall',world=false
 try{scores=JSON.parse(localStorage.getItem('dc2runs')||'[]').filter(valid)}catch{persist=false}
 function valid(v){return v&&names.includes(v.job)&&/^[A-Za-z0-9_-]{1,39}$/.test(v.name)&&['gold','hp','mods','time'].every(k=>Number.isSafeInteger(v[k]))&&v.gold>=0&&v.gold<=925&&v.hp>0&&v.hp<=100&&v.mods>=0&&v.mods<=9&&v.time>=0&&v.time<8640000}
@@ -1062,6 +1112,91 @@ let options=(ls,sel)=>ls.map(n=>'<option '+(sel===n?'selected':'')+'>'+n+'</opti
 let desc='<select aria-label="Class" id=filter>'+options(['Overall',...names],filter)+'</select><select aria-label="Ranking" id=rank>'+Object.entries({gold:'Most gold',time:'Fastest',mods:'Fewest mods',hp:'Most health'}).map(([k,n])=>'<option value="'+k+'" '+(k===rankBy?'selected':'')+'>'+n+'</option>').join('')+'</select><div style="overflow:auto;max-height:42vh"><table><thead><tr><th>Player</th><th>Class</th><th>Time</th><th>HP</th><th>Mods</th><th>Gold</th></tr></thead><tbody>'+rows.map((v,i)=>'<tr><td>'+(i+1)+'. '+v.name+(v.account&&/^[A-Za-z0-9-]{1,39}$/.test(v.account)?'<br><small>@'+v.account+'</small>':'')+'</td><td>'+v.job+'</td><td>'+clock(v.time)+'</td><td>'+v.hp+'</td><td>'+v.mods+'</td><td>'+v.gold+'</td></tr>').join('')+'</tbody></table></div>'+(!rows.length?'No escapes recorded.':'')
 show('board','empty',world?'GitHub':'This device','Leaderboard',desc,[...online?[[world?'Local scores':'GitHub scores',()=>{world=!world;if(world)fetchRuns();else board()}]]:[],...last&&online?[['Share latest run',()=>share(last)]]:[],['Main menu',()=>started?restartGame():title()]],world?status:persist?'Successful escapes only':'Session only · Storage unavailable')
 $('#filter').onchange=e=>{filter=e.target.value;board()};$('#rank').onchange=e=>{rankBy=e.target.value;board()}}
+const runButton=$('#runMenu'),pauseBox=$('#pauseBox')
+let remainingMs=null
+function openRunMenu(){
+ if(pauseBox.open||folio.open||document.body.classList.contains('crossing'))return
+ pan=null
+ if(mode==='fight'){
+  remainingMs=Math.max(0,deadline-performance.now())
+  clearTimeout(alarm)
+  $('#meter div').getAnimations().forEach(a=>a.pause())
+ }
+ optionsView();pauseStart=performance.now();pauseBox.showModal()
+}
+function resumeRun(){
+ if(!pauseBox.open)return
+ if(!runButton.hidden&&started)started+=performance.now()-pauseStart
+ pauseBox.close()
+ if(remainingMs!==null&&mode==='fight'){
+  deadline=performance.now()+remainingMs
+  alarm=setTimeout(()=>act('!'),remainingMs)
+  $('#meter div').getAnimations().forEach(a=>a.play())
+ }
+ remainingMs=null
+}
+function leaveRun(){
+ clearTimeout(alarm);clearTimeout(hintTimer)
+ remainingMs=null;pauseBox.close()
+ document.body.classList.remove('examining','crossing')
+ if(scenery){scene.remove(scenery);scenery=null}
+ scene.fog.color.set(0x10212b)
+ if(hero){cam.remove(hero);hero=null}
+ hp=100;tonics=2;hands=['Mace','Sword'];wounds=[];fixed=[];route=[];unused=[];choices=[]
+ job='Rogue';enemy='Skeleton';pattern=log=''
+ money=earned=scars=visits=depth=index=started=bonus=turn=foe=keys=spent=ward=stepsLeft=deadline=shake=anim=0
+ selected=-1;pose=pan=null
+ axeOpening=stance=locked=fang=looted=cleared=seen=enraged=false
+ title()
+}
+runButton.onclick=openRunMenu
+$('#stayRun').onclick=resumeRun
+$('#exitRun').onclick=()=>{$('#settings').hidden=true;$('#confirmRun').hidden=false;$('#exitTitle').textContent='Return to the main menu?';$('#cancelExit').focus()}
+pauseBox.oncancel=e=>{e.preventDefault();backPause()}
+addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||(runButton.hidden&&!pauseBox.open)||folio.open)return
+ e.stopImmediatePropagation();e.preventDefault()
+ if(!e.repeat)pauseBox.open?backPause():openRunMenu()
+},true)
+const prefs={music:25,fx:52,mute:false,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches}
+try{
+ const data=JSON.parse(localStorage.getItem('dc.settings')||'{}')
+ for(const k of ['music','fx'])if(Number.isFinite(data[k]))prefs[k]=Math.max(0,Math.min(100,data[k]))
+ for(const k of ['mute','reduce'])if(typeof data[k]==='boolean')prefs[k]=data[k]
+}catch{}
+let pauseStart=0
+function applyPrefs(save=true){
+ muted=prefs.mute
+ for(let [name,a] of Object.entries(clips)){
+  a.volume=(name==='theme'?prefs.music:prefs.fx)/100
+  if(!a.volume||muted)a.pause()
+ }
+ for(let k of ['music','fx']){
+  $('#'+k+'Vol').value=prefs[k]
+  $('#'+k+'Level').textContent=prefs[k]+'%'
+ }
+ $('#muteAll').checked=muted;$('#lessMotion').checked=prefs.reduce
+ if(save)try{localStorage.setItem('dc.settings',JSON.stringify(prefs))}catch{}
+ syncAudio()
+}
+function optionsView(){
+ $('#confirmRun').hidden=true;$('#settings').hidden=false
+ $('#exitTitle').textContent=runButton.hidden?'Options':'Paused'
+ $('#pauseCaption').textContent=runButton.hidden?'Deadcat':job+' · '+(depth===9?'Throne':'Floor '+(depth+1))
+ $('#exitRun').hidden=runButton.hidden
+ $('#stayRun').textContent=runButton.hidden?'Done':'Resume'
+}
+function backPause(){
+ if($('#confirmRun').hidden)resumeRun()
+ else{optionsView();$('#exitRun').focus()}
+}
+for(let k of ['music','fx'])$('#'+k+'Vol').oninput=e=>{prefs[k]=Number(e.target.value);applyPrefs()}
+$('#fxVol').onchange=()=>sound('coin')
+$('#muteAll').onchange=e=>{prefs.mute=e.target.checked;applyPrefs()}
+$('#lessMotion').onchange=e=>{prefs.reduce=e.target.checked;applyPrefs()}
+$('#sound').onclick=openRunMenu
+$('#cancelExit').onclick=backPause
+$('#confirmExit').onclick=leaveRun
 const mobile=location.href==='about:srcdoc'&&parent.Deadcat
 const restartGame=()=>mobile?mobile.restart():location.reload()
 const safeName=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,24}$/.test(s)
@@ -1076,24 +1211,24 @@ function updates(){
  if(newBuild)actions.push(['Update & restart',applyUpdate])
  actions.push(['Username · '+alias,profile],['Check for updates',()=>checkVersion(false)])
  if(mobile?.previous)actions.push(['Restore build '+mobile.previous,()=>show('restore','empty','Updates','Restore the previous game?','Your username and local scores will be retained.',[['Restore & restart',()=>mobile.restore()],['Cancel',updates]],'')])
- if(!mobile||(mobile.apkBuild||0)<9)actions.push(['Download APK',()=>location.href=host+'Deadcat.apk?build=9'])
+ if(!mobile||(mobile.apkBuild||0)<9)actions.push(['Download APK',()=>location.href=host+'Deadcat.apk?build=11'])
  actions.push(['Back to title',title])
- show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.6.1</b><br>'+(mobile&&(mobile.apkBuild||0)<9?'Install the new APK over this app to centre the launcher icon. Keep the existing app installed.':'Updated the crowned cat icon.')+'',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
+ show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.6.3</b><br>'+(mobile&&(mobile.apkBuild||0)<9?'Install the new APK over this app to centre the launcher icon. Keep the existing app installed.':'Pause to adjust sound and motion, resume or return to the main menu.')+'',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
 }
 async function checkVersion(silent){
  if(busy)return;busy=true;if(!silent)updates()
  try{let m=mobile?await mobile.check():await (await fetch(host+'version.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(12000)})).json()
  if(!Number.isSafeInteger(m.build)||!/^\d+\.\d+\.\d+$/.test(m.version))throw Error()
  newBuild=m.build>version?m:null;message=newBuild?'Available · v'+m.version:'You’re up to date.'
- if(mode==='title'&&newBuild){if(!mobile&&Number(new URLSearchParams(location.search).get('build'))<m.build)location.replace(host+'?build='+m.build);else buttons[3].textContent='Updates • v'+m.version}
+ if(mode==='title'&&!pauseBox.open&&newBuild){if(!mobile&&Number(new URLSearchParams(location.search).get('build'))<m.build)location.replace(host+'?build='+m.build);else buttons[3].textContent='Updates • v'+m.version}
  }catch{message='Could not verify the latest version. You can keep playing offline.'}
  finally{busy=false;if(mode==='updates')updates()}
 }
 async function applyUpdate(){if(!mobile)return location.replace(host+'?build='+newBuild.build)
  busy=true;updates();$('#desc').textContent='Downloading and verifying the game…'
  try{await mobile.install()}catch{busy=false;message='Update failed verification or storage. Your installed game is unchanged.';updates()}}
-window.dcBack=()=>{if(busy)return true;if(folio.open){folio.close();return true}if($('dialog').open){$('dialog').close();return true}
-if(mode==='fork'&&(selected>=0||!$('#survey').hidden))hallReset();else if(mode==='profile'||mode==='restore')updates();else if(['updates','help','classes','chronicle'].includes(mode)||mode==='board'&&!started)title();else if(['gear','smith','trap','result'].includes(mode))room();else return false;return true}
+window.dcBack=()=>{if(busy)return true;if(folio.open){folio.close();return true}if(pauseBox.open){backPause();return true}
+if(mode==='fork'&&(selected>=0||!$('#survey').hidden))hallReset();else if(mode==='profile'||mode==='restore')updates();else if(['updates','help','classes','chronicle'].includes(mode)||mode==='board'&&!started)title();else if(['gear','smith','trap','result'].includes(mode))room();else if(!runButton.hidden)openRunMenu();else return false;return true}
 let nativeAway=!!(mobile&&parent.deadcatAway),away=false,pageGone=false,themeRequested=false
 function blocked(){return muted||nativeAway||away||pageGone||document.hidden}
 function syncAudio(){
@@ -1114,7 +1249,7 @@ if(mobile){
 }
 window.addEventListener('pointerdown',()=>{if(away&&document.hasFocus())returnAudio()},true)
 for(const a of Object.values(clips))a.addEventListener('play',()=>{if(blocked())a.pause()})
-title()
+applyPrefs(false);title()
 const gate=$('#gate')
 function enterGame(){
  if(!gate.isConnected)return
