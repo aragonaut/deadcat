@@ -46,6 +46,30 @@ body.crossing #shade{animation:darken .9s ease-in forwards}
 body.examining #doors{display:none}
 body[data-view=fork].stillHall::before{content:'';position:fixed;inset:0;background:var(--room) center/100% 100%}
 @media(min-aspect-ratio: 3/2){#walkHint{text-align:left;left:3%;font-size:clamp(10px,1.6vw,14px)}}
+#doors .find{width:clamp(36px,8vw,48px);height:46px;min-height:0;background:none;box-shadow:none;border:none;z-index:2;font-size:28px;color:#ffdf7f;touch-action:none}
+#doors .find::before{content:none}
+#doors button small{display:block;font-size:12px;color:#ffce98}
+#doors .find:focus-visible{outline:1px solid gold}
+body[data-view=fork] #coin{font-size:clamp(12px,3vw,16px)}
+body.stillHall[data-chamber="1"]::before{filter:sepia(.8) saturate(1.7)}
+body.stillHall[data-chamber="2"]::before{filter:hue-rotate(-42deg) saturate(1.4)}
+body.stillHall[data-chamber="3"]::before{filter:sepia(.45)}
+body.stillHall[data-chamber="4"]::before{filter:hue-rotate(49deg)}
+body[data-view=chronicle] section{margin:auto;width:min(94vw,660px);padding:14px 4px}
+body[data-view=chronicle] #shade{background:#060811dc}
+body[data-view=chronicle] #actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+body[data-view=chronicle] #actions button{padding:10px 3px;min-height:46px;font-size:15px}
+body[data-view=chronicle] #actions button:last-child,body[data-view=title] #actions button:last-child{grid-column:1/-1}
+#folio{width:min(88vw,450px);max-height:88dvh;overflow:auto;color:#362519;background:linear-gradient(110deg,#c8a56f,#f8ebc7 24%,#eddbb3 82%,#caab78);padding:clamp(14px,4vw,32px);border:5px double #715026;text-align:center}
+#folio::backdrop{background:#03060ac7}
+#folio h2{color:#512313;margin:12px auto 5px;font:normal 26px Georgia}
+#folio b,#folio small{color:#76411f;display:block}
+#folio em{font-size:15px}
+#folio p{color:#352218;line-height:1.45;text-align:left;font:17px/1.45 Georgia;margin:16px auto}
+#folio button{display:block;margin:14px auto 0}
+#folio,#folio *{text-shadow:none}
+#folio em{background:none;display:block;height:auto;line-height:1.3;color:#74492a}
+#folio button{color:#fff0d1}
 </style><canvas></canvas><div id=shade></div><div id=blind></div><div id=hit></div>
 <main><div id=intro><small>Aragonaut Games　 ◆　 Presents</small><h1>DEADCAT</h1><div class=tag>—　 The Nine Tithes　 —</div></div>
 <header hidden style="display:none"><div id=hp></div><div id=loc></div><div id=coin></div></header>
@@ -158,6 +182,7 @@ if(crown){box(h,gold,0,.25,0,.67,.15,.59);for(let i=-2;i<=2;i++)box(h,gold,i*.14
 function blade(p,type,x,y,z,s=1){
 let a=group(p,x,y,z);a.scale.setScalar(s)
 box(a,0x754431,0,.25,0,.085,.8,.09);box(a,gold,0,-.14,0,.135,.12,.13)
+if(type==='Fang'){box(a,gold,0,.32,0,.46,.072,.12);box(a,'#7cffff',0,.64,0,.136,.61,.08);box(a,'#cbffff',0,.94,0,.096,.096,.08,.785);orb(a,'#85faff',0,.31,.082,.066)}
 if(type==='Dagger'){box(a,gold,0,.34,0,.35,.08,.12);box(a,steel,0,.64,0,.15,.58,.08)}
 if(type==='Relic'){box(a,gold,0,.72,0,.14,.8,.12);box(a,gold,0,.83,0,.54,.14,.14)}
 if(type==='Bow'){for(let s of [-1,1])box(a,0x98512b,.11,.35+s*.41,0,.063,.87,.065,-s*.33);box(a,bone,.25,.35,0,.012,1.63,.01)}
@@ -170,7 +195,7 @@ function model(type){
 if(actor)scene.remove(actor)
 actor=group(scene,0,0,1.45)
 let a=actor,boss=type==='king'
-if(Object.hasOwn(foes,type))beast(a,type);else if(type==='prop')prop(a);else if(type==='bone'||boss){
+if(type===lichName)vulture(a);else if(Object.hasOwn(foes,type))beast(a,type);else if(type==='prop')prop(a);else if(type==='bone'||boss){
 a.scale.setScalar(boss?1.19:1)
 skull(a,2.03,boss);box(a,bone,0,1.39,0,.14,.93,.14);box(a,iron,0,.93,0,.62,.24,.37)
 box(a,gold,0,.96,.21,.15,.15,.07,.785)
@@ -205,6 +230,10 @@ cam.lookAt(0,f?2.1:cam.aspect<.86?.48:.83,1.45)
 actor.rotation.y=.085*Math.sin(t*1.4);actor.position.z=(index===9&&!f?.82:1.45)-.48*Math.sin(d*3.14)+k*.45
 if(hero){hero.visible=mode==='fight';hero.rotation.z=.08*Math.sin(t*2)+Math.sin(d*3.14)*1.6}
 motes.position.y=t*.08%4;fires.forEach(([a,l],i)=>{a.scale.y=.95+.17*Math.sin(19*t+i);l.intensity=10+Math.sin(t*15+i)})
+if(enemy===lichName&&(mode==='challenge'||mode==='fight')){
+actor.position.y=.07*Math.sin(t*2.8)
+for(let w of actor.children)if(w.userData.flap)w.rotation.z=w.userData.flap*.18*Math.sin(t*(enraged?6:3))
+}
 renderer.render(scene,cam)}
 const rooms=[
 ['The Confessional','A slit in the stone','A gold disc gleams beyond the slit. A little brass shutter hangs beside it.','The shutter has a needle-sized dent. Its polished underside catches the light.','Look through','Tilt the shutter','Left eye','A spring drives a needle through the slit.','The shutter shows you a hidden catch in the reflection.',32],
@@ -223,10 +252,10 @@ function gain(n){sound("coin");money+=n;earned+=n}
 function hit(n){if(!n)return;sound("hurt");hp=Math.max(0,hp-n);shake=performance.now();$('#hit').animate([{opacity:.9},{opacity:0}],450)}
 function show(m,v,t,h,desc,actions,foot=''){
 mode=m;document.body.dataset.view=m;model(v)
-$('header').style.display=['title','classes','board','help','profile','updates','restore'].includes(m)?'none':'flex';$('#intro').style.display=m==='title'?'':'none'
+$('header').style.display=['title','classes','board','help','profile','updates','restore','chronicle'].includes(m)?'none':'flex';$('#intro').style.display=m==='title'?'':'none'
 $('#hp').innerHTML='<b>Life　'+hp+' / '+maxhp()+'</b><i><em style="width:'+hp/maxhp()*100+'%"></em></i>'
 $('#coin').textContent='◈ '+money+' g'
-$('#loc').innerHTML='<small>'+ job+' · '+(depth===9?'Throne':'Floor '+(depth+1))+'</small><br>'+ (m==='fork'?'Crossroads':rooms[index]?.[0]||'The Ossuary')
+$('#loc').innerHTML='<small>'+ job+' · '+(depth===9?'Throne':'Floor '+(depth+1))+'</small><br>'+ (m==='fork'?areas[styleId][0]:rooms[index]?.[0]||'The Ossuary')
 $('#tag').textContent=t;$('h2').textContent=h;$('#desc').innerHTML=desc;$('#note').textContent=log;log=''
 $('#actions').replaceChildren();buttons=[];let holder=$('#actions');if(['classes','fork'].includes(m)){holder=document.createElement('div');holder.className='tiles';$('#actions').append(holder)}
 actions.forEach(([label,fn],i)=>{let b=document.createElement('button');b.innerHTML='<kbd>'+(i+1)+'</kbd>'+label;b.disabled=!fn;b.onclick=fn;holder.append(b);buttons.push(b)})
@@ -234,7 +263,7 @@ $('#foot').innerHTML=foot||((m==='title'||m==='end')?'':hands.map((w,i)=>(i?'R�
 $('#blind').style.background=m==='end'?'':eyes()===2?'#000e':eyes()?'linear-gradient(to '+(lost('Left eye')?'right':'left')+', black 5%, transparent 46%)':''
 $('main').scrollTop=0
 }
-onkeydown=e=>{if(!document.getElementById('gate')&&!['SELECT','INPUT'].includes(e.target.tagName)&&!e.repeat&&!$('dialog').open)buttons[+e.key-1]?.click()}
+onkeydown=e=>{if(!document.getElementById('gate')&&!['SELECT','INPUT'].includes(e.target.tagName)&&!e.repeat&&!$('dialog').open&&!folio.open)buttons[+e.key-1]?.click()}
 function beast(a,type){
 const spider=type==='Widow',bat=type==='Bloodwing',golem=type==='Golem',ghost=type==='Wraith'
 let skin=spider?0x422946:bat?0x6a2637:golem?0x738084:ghost?0x374467:0x53864b
@@ -292,13 +321,119 @@ function sound(k){if(k==='theme')themeRequested=true;if(blocked())return;let a=c
 clips.theme.volume=.25;clips.theme.loop=true
 for(let a of Object.values(clips).slice(1))a.volume=.52
 $('#sound').onclick=()=>{muted=!muted;$('#sound').textContent=muted?'♫ Off':'♫ On';if(muted)Object.values(clips).forEach(a=>a.pause());else sound('theme')}
-function title(){show('title','king','Curiosity killed the cat','','Kill the king. Escape with as much gold as you dare.',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates]],'v0.5.1　 ◆　 '+alias)}
-function help(){show('help','bone','Field notes','Race the crypt','Choose one door per floor. Examine treasures at your leisure. Tap a door to inspect it. Spend a class charge or enter normally. The Artificer joins you on floor five.<br><br>Only combat has a deadline. Parry thrusts, duck sweeps and sidestep crushing blows. Strike during openings or risk a hit. Without arms, sidestep thrusts and kick.<br><br>Tap a button or use its number. Escape time includes exploration and repairs.',[['Choose adventurer',selectClass],['Back',title]],'A killing blow lands first.')}
+function title(){show('title','king','Curiosity killed the cat','','Deadcat · Beneath the Elkswood<br>Stoneslab, before the Pirate War',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates],['Chronicle · '+tally(),chronicle]],'v0.6.0　 ◆　 '+alias)}
+function help(){show('help','bone','Field notes','Race the crypt','Choose one door per floor. Examine treasures at your leisure. Tap loose items to take them. Keys open gate stashes. An equipped axe breaks boards for a free strike. Spend a class charge or enter normally. The Artificer joins you on floor five.<br><br>Only combat has a deadline. Parry thrusts, duck sweeps and sidestep crushing blows. Strike during openings or risk a hit. Without arms, sidestep thrusts and kick.<br><br>Tap a button or use its number. Escape time includes exploration and repairs.',[['Choose adventurer',selectClass],['Back',title]],'A killing blow lands first.')}
 function selectClass(){
 sound('theme')
 show('classes','empty','Aragonaut Games　 ◆　 Deadcat','Choose your adventurer','Choose who will enter the crypt.',names.map(n=>[ '<strong>'+n+'</strong><b>'+classes[n].slice(0,2).join(' · ')+'</b><span>'+classes[n][2]+'</span>',()=>start(n)]).concat([['Back',title]]),'Two class actions per descent · Passive talents always active')}
-function start(n){job=n;hands=classes[n].slice(0,2);unused=rooms.map((_,i)=>i);started=performance.now();fork()}
-let selected=0,spent=0,stance=false,locked=false,ward=0,stepsLeft=0
+function start(n){beginBooks();job=n;hands=classes[n].slice(0,2);unused=rooms.map((_,i)=>i);started=performance.now();fork()}
+const scraps=[
+ ['The last cart out','Stoneslab · A carter’s tally','Twelve sacks of salt down Logpath. Eleven back. The twelfth went to an adventurer at the edge of the Elkswood. Asked me to wait by the cart until morning. Gave me a gold piece to make sure I would.','I waited three mornings.'],
+ ['A name in the bark','A charcoal rubbing','Someone cut DEADCAT into the oldest oak root above the stair. Underneath, a dozen different hands have scratched the same little cat, each with one fewer life crossed out.','The last hand has drawn a bird.'],
+ ['The midnight watch','A keeper’s field journal','At dusk we found a hind with a broken neck. I set my watch by the bells of Stoneslab. At midnight the bones drew together under the hide, and she rose to crop the grass.','On the second night we took away one small bone. I wish we had put it back.'],
+ ['An order in triplicate','The Copper Works · An invoice','Two brass wrists. One glass eye. Sixteen little boxes, each just long enough to hold a finger bone. Deliver beneath the Elkswood.','The customer signed the name Rythibnal on all three copies. The ink on the first was dry before I gave him the pen.'],
+ ['A bell without a tongue','A novice’s confession','I stole the clapper from the bell above the stair. At midnight the bell rang all the same. A voice came up through the soles of my boots.','It was counting. I had thought the empty boxes were for the dead.'],
+ ['The keeper of the stair','A royal decree, nailed upside down','By order of the Marrow King, all who bear gold may petition for passage. All who bear a complete account of this house shall be turned away.','In the margin, in a smaller hand — My crown buys me the stair. I have no authority over what feeds above it.'],
+ ['Notes on carrion','A leaf from Rythibnal’s ledger','The wood is extravagant. Every midnight it gives back almost everything it takes. I require only a fraction of what passes through its roots.','I have given that fraction a hunger, a hooked bill and a pair of wings. How readily a piece of oneself learns to feed.'],
+ ['A feather in the binding','The last page of a traveller’s book','I saw the Vulture Lich perched above the king. Its shadow ran down the wall and joined Rythibnal’s at the feet. When I cut the creature, a bead of blood rose on the other shadow’s hand.','Take these leaves past the throne. You may wound the master there, though you will only face a part of him.']
+]
+const lichName='The Vulture Lich'
+let libraryPages=new Set(),bookDeck=[],bookFloors=[],savedLore=true,slain=false,enraged=false
+try{
+ let found=JSON.parse(localStorage.getItem('dc.chronicle')||'[]')
+ libraryPages=new Set(found.filter(i=>Number.isInteger(i)&&!!scraps[i]))
+ slain=localStorage.getItem('dc.vulture')==='1'
+}catch{savedLore=false}
+const completeLore=()=>libraryPages.size===scraps.length
+const tally=()=>libraryPages.size+' / '+scraps.length
+function beginBooks(){
+ bookDeck=shuffle(scraps.map((v,i)=>i).filter(i=>!libraryPages.has(i)))
+ bookFloors=[0,pick([2,3]),pick([4,5]),pick([6,7,8])]
+}
+function chronicle(){
+ show('chronicle','empty','STONESLAB　◆　BEFORE THE PIRATE WAR','Chronicle · '+tally(),
+ completeLore()?(slain?'The Vulture Lich has fallen. Its shadow still haunts Deadcat.':'The Vulture Lich awaits beyond the Marrow King. You may challenge it after every victory.'):'Beneath the Elkswood lies Deadcat, Rythibnal’s dungeon. Look for bound books in the crossroads. Collect every scrap to open the way beyond the throne.',
+ [...scraps.map(([name],i)=>[(i+1)+' · '+(libraryPages.has(i)?name:'Undiscovered'),libraryPages.has(i)?()=>readScrap(i):null]),['Back to title',title]],savedLore?'Discoveries survive death.':'Storage unavailable · Session only')
+}
+const folio=document.createElement('dialog')
+folio.id='folio';document.body.append(folio)
+function readScrap(i){
+ let [name,source,a,b]=scraps[i]
+ libraryPages.add(i)
+ try{localStorage.setItem('dc.chronicle',JSON.stringify([...libraryPages]));savedLore=true}catch{savedLore=false}
+ folio.innerHTML='<small>Chronicle　◆　'+tally()+'</small><h2>'+name+'</h2><em>'+source+'</em><p>'+a+'</p><p>'+b+'</p><b>'+(!savedLore?'Session only · Storage unavailable':completeLore()?'The Vulture Lich · Unlocked':mode==='fork'?'Added to your Chronicle':'Leaf '+(i+1))+'</b><button>'+(mode==='fork'?'Close book':'Back to Chronicle')+'</button>'
+ folio.querySelector('button').onclick=()=>folio.close()
+ folio.showModal()
+}
+function bindBook(){
+ if(!bookFloors.includes(depth)||!bookDeck.length)return
+ let id=bookDeck[0],x=pick([-1,1])*1.97
+ let a=group(hall,x,3.28,.71)
+ box(a,0x553025,0,-.28,0,.81,.072,.43)
+ box(a,bone,0,0,0,.36,.48,.14)
+ for(let s of [-1,1])box(a,0x951e26,0,0,s*.083,.413,.534,.034)
+ box(a,0x591824,-.197,0,0,.067,.54,.2)
+ for(let y of [-.2,.2])box(a,gold,0,y,.112,.408,.039,.025)
+ box(a,'#ffe180',0,0,.122,.168,.168,.04,.785)
+ box(a,'#fff3bb',.086,-.31,.13,.054,.16,.022)
+ glow(a,0,0,.17,0xffc362,1.08)
+ let b=document.createElement('button')
+ b.className='find';b.setAttribute('aria-label','Read book')
+ if(!renderer)b.textContent='📕'
+ $('#doors').append(b)
+ let item={a,b,kind:'Book',taken:false};trinkets.push(item)
+ b.onclick=()=>{if(item.taken||locked||selected>=0||mode!=='fork')return
+ item.taken=true;a.visible=false;b.remove();bookDeck.shift();readScrap(id)}
+}
+function throneChoice(){
+ let actions=[['Leave with '+money+' gold',()=>end(true)]]
+ if(completeLore())actions.push(['Face the Vulture Lich · +180 g',awaken])
+ show('escape','exit','The king is dust','Daylight',completeLore()?'A hooked shadow crosses the exit. Escape now or risk your run for 180 more gold.':'You turn the key. Cold rain falls on the other side.',actions)
+}
+function awaken(){
+ if(!completeLore()||mode!=='escape')return
+ enemy=lichName;bonus=0;stance=axeOpening=enraged=false;ward=0
+ show('challenge',lichName,'Rythibnal’s shadow　◆　210 life',lichName,'A scrap of Rythibnal’s power spreads its wings. Miss a defence and it feeds. Below half life, its attacks quicken.',
+ [['Fight the Lich',fight],...(hp<maxhp()&&tonics?[['Tonic +30 ('+tonics+')',()=>{tonics--;hp=Math.min(maxhp(),hp+30);mode='escape';awaken()}]]:[]),['Escape instead',()=>end(true)]])
+}
+function lichVictory(){
+ slain=true
+ try{localStorage.setItem('dc.vulture','1')}catch{}
+ show('escape','exit','The Vulture Lich　◆　+180 g','A broken shadow','A black feather falls into your palm. Far below the roots of the Elkswood, Rythibnal draws a sharp breath.',[['Leave with '+money+' gold',()=>end(true)]])
+}
+function vulture(a){a.scale.setScalar(.89)
+ let violet=enraged?'#ff6045':'#62ffe7'
+ orb(a,0x291b39,0,1.44,0,.49,.85,.49)
+ for(let s of [-1,1]){
+ let wing=group(a,.24*s,1.67,0);wing.userData.flap=s
+ beam(wing,bone,0,0,0,.63*s,.76,0,.09)
+ beam(wing,bone,.63*s,.76,0,1.36*s,.32,-.18,.075)
+ for(let j=0;j<10;j++){
+ let x=.32+j*.118,y=.57-Math.abs(j-3)*.076
+ let feather=group(wing,s*x,y,-.1-j*.022);feather.rotation.z=s*(.12+j*.055)
+ let h=1.63-j*.068
+ orb(feather,j%2?0x3a2852:0x181329,0,-h*.48,0,.167,h*.57,.108)
+ box(feather,j%3?0x775d8c:violet,0,-h*.57,.095,.022,h*.71,.022)}
+ for(let j=0;j<5;j++)orb(a,bone,s*(.06+j*.09),1.87+j*.044,.38-j*.04,.15,.21,.14)
+ for(let j=0;j<3;j++)beam(a,gold,s*.24,.87,0,s*(.14+j*.1),.58,.29,.055)
+ }
+ for(let j=0;j<8;j++)orb(a,0x9d3c44,0,1.85+j*.066,.22+j*.052,.178,.19,.18)
+ let head=group(a,0,2.39,.65);head.rotation.y=-.37
+ orb(head,bone,0,0,0,.32,.34,.41)
+ for(let s of [-1,1]){
+ orb(head,0x1b1226,s*.177,.025,.29,.129,.119,.09)
+ orb(head,violet,s*.174,.023,.366,.063)
+ box(head,bone,s*.171,.116,.294,.276,.058,.119,s*.33)}
+ orb(head,0xbc863a,0,-.105,.5,.155,.108,.33)
+ orb(head,gold,0,-.193,.75,.069,.164,.083)
+ ring(a,gold,0,2.37,.22,.54)
+ box(a,gold,0,1.45,.488,.36,.36,.092,.785)
+ box(a,violet,0,1.45,.56,.236,.236,.1,.785)
+ light(a,enraged?0xff3514:0x30f5cb,0,1.5,.98,3,3)
+}
+Object.defineProperty(foes,lichName,{value:[0,19,100,'STCOTCSO','Carrion']})
+
+let axeOpening=false,selected=0,spent=0,stance=false,locked=false,ward=0,stepsLeft=0
 const gifts={
 Rogue:['Lift the purse','Take the treasure without touching its trap. You still face the guard.'],
 Mage:['Borrow time','Two hits dissolve into mist. Your attacks still land.'],
@@ -421,13 +556,169 @@ function door(n,x,z,angle){
  box(g,0x15222a,0,2,-5,2.4,4,.3)
  glow(g,0,1.7,-2.6,0x4c9da3,4)
  let decor=group(g);sigil(decor,n)
+ let guard=group(g);obstacle(guard,n)
+ if(barriers[n]==='bars')leaf.visible=false
  let spot=group(g,0,1.51,.36)
- exits[n]={g,leaf,spot,decor,position:g.localToWorld(new V3(0,1.45,.32)),near:g.localToWorld(new V3(0,1.66,3.28)),end:g.localToWorld(new V3(0,1.59,-.62))}
+ exits[n]={g,leaf,spot,decor,guard,position:g.localToWorld(new V3(0,1.45,.32)),near:g.localToWorld(new V3(0,1.66,3.28)),end:g.localToWorld(new V3(0,1.59,-.62))}
 }
+let keys=0,fang=false,finds=[],styleId=0,barriers=[],lastStyle=-1,scenery,lootPlan,areaOrder
+const areas=[
+ ['The Gaol',0x587d99,0x274457,0xa7c6ff],
+ ['Ember Chapel',0xff984f,0x89292d,0xffb974],
+ ['Glass Hollows',0x47e5cd,0x18534e,0x72ffe6],
+ ['The Armoury',0xffc57e,0x5d331e,0xffdd99],
+ ['Bone Vault',0xb18afd,0x412558,0xe3c2ff]]
+function prepareVault(){
+ if(!depth){
+  keys=0;fang=false
+  areaOrder=shuffle([0,1,2,3,4])
+  areaOrder.push(...shuffle(areaOrder.filter(v=>v!==areaOrder[4])),4)
+  lootPlan=shuffle([1,2,3])
+ }
+ styleId=areaOrder[depth]
+ barriers=depth===9?['wood','bars']:shuffle(depth%3===0?['bars','boards','wood']:depth%3===1?['wood','boards','wood']:['bars','wood','wood'])
+ finds=[]
+ if(barriers.includes('bars'))finds.push('Key')
+ if(depth===lootPlan[0]||(!fang&&depth===5))finds.push('Fang')
+ else if([1,4,7].includes(depth))finds.push('Tonic')
+ else if(!finds.length&&depth!==8)finds.push('Coin')
+}
+function obstacle(g,n){
+ if(barriers[n]==='boards'){
+ for(let j=0;j<3;j++){
+ let plank=group(g,0,.71+j*.66,.39+j*.028);plank.rotation.z=[-.24,.38,-.36][j]
+ box(plank,j===1?0xbe763e:0x98502a,0,0,0,2.7,.28,.12)
+ for(let s of [-1,1]){
+ orb(plank,iron,s*1.17,0,.081,.058)
+ box(plank,0x64331c,s*.48,s*.062,.064,.77,.012,.01,s*.04)}
+ }}
+ if(barriers[n]==='bars'){
+ for(let j=-4;j<=4;j++){
+ let x=j*.218,h=2.23+Math.sqrt(1-x*x)
+ box(g,0x75798a,x,h/2,.36,.094,h,.12)
+ box(g,0x252537,x+.034,h/2,.425,.04,h,.012)}
+ for(let y of [.39,1.23,2.16])box(g,iron,0,y,.44,2,.135,.12)
+ box(g,gold,0,1.28,.54,.35,.35,.08,.785)
+ box(g,iron,0,1.28,.59,.068,.17,.025);orb(g,iron,0,1.33,.61,.063)}
+}
+function ornament(g,t,s){
+ if(t===0){
+ for(let i=-2;i<=2;i++)box(g,steel,i*.16,1.28,0,.045,2.56,.07)
+ for(let y of [.3,1.6,2.52])box(g,iron,0,y,0,.91,.1,.1)
+ for(let j=0;j<9;j++)ring(g,0x9a8066,.22,2.42-j*.16,.18,.102).rotation.y=j%2?1.03:0
+ ring(g,iron,.22,.96,.18,.21)
+ }else if(t===1){
+ for(let j=-2;j<=2;j++){
+ let h=.43+.23*(2-Math.abs(j)),x=j*.18
+ box(g,bone,x,h/2,0,.123,h,.12)
+ orb(g,'#ffb134',x,h+.1,0,.07,.146,.065);orb(g,'#fffee1',x,h+.08,.036,.038,.092,.046)}
+ box(g,gold,0,1.79,0,.11,1.14,.11);box(g,gold,0,1.99,0,.68,.11,.11)
+ ring(g,gold,0,1.98,0,.41)
+ }else if(t===2){
+ for(let j=-2;j<=2;j++){
+ let a=group(g,j*.16,0,0);a.rotation.z=-j*.23
+ let h=1.9-.53*Math.abs(j)
+ orb(a,j%2?0x2765af:0x40b8b3,0,h*.48,0,.28,h*.7,.26)
+ box(a,'#64ffe2',0,h*.6,.16,.03,h*.55,.028)}
+ }else if(t===3){
+ for(let k of [-1,1])blade(g,'Sword',-.46*k,.7,0,1.16).rotation.z=-k*.48
+ orb(g,0x89292d,0,1.53,.13,.54,.62,.13);ring(g,gold,0,1.53,.15,.48)
+ orb(g,gold,0,1.53,.28,.16)
+ for(let j=0;j<3;j++)box(g,0x703d27,0,.13+j*.27,0,1,.25,.76)
+ }else{
+ for(let j=0;j<3;j++){
+ box(g,0x50445e,0,j*.75+.11,0,.93,.17,.65)
+ let a=group(g,0,.48+j*.75,.12);a.rotation.y=s*.35;skull(a,0,false)}
+ }
+}
+function furnish(){
+ const [name,tint,cloth]=areas[styleId]
+ for(let s of [-1,1]){
+ let a=group(hall,s*4.06,0,3.15);a.rotation.y=-s*.45;ornament(a,styleId,s)
+ if(styleId===0||styleId===4){
+ for(let k=0;k<2;k++){
+ let x=s*(1.15+k*1.77),y=3.95+k*.38
+ for(let j=0;j<10;j++)ring(hall,steel,x,y+j*.216,1,.132).rotation.y=j%2?1.12:0
+ if(styleId===4)skull(group(hall,x,y-.28,1),0,false)
+ else ring(hall,iron,x,y-.17,1,.228)}
+ }else{
+ let a=group(hall,s*2.55,3.85,.92)
+ box(a,cloth,0,.95,0,1.32,2.49,.09)
+ for(let k of [-1,1])box(a,gold,k*.57,.95,.06,.036,2.45,.03)
+ ornament(a,styleId,s)}
+ }
+ if(styleId===1||styleId===3){
+ for(let j of [2.56,9.74]){
+ box(hall,cloth,0,.018,j,2.06,.015,j<5?1.62:6)
+ for(let s of [-1,1])box(hall,gold,s*.94,.03,j,.044,.01,j<5?1.62:6)}
+ }
+ if(styleId===2)for(let s of [-1,1])for(let k=0;k<6;k++)orb(hall,0x357992,s*(.55+k*.72),6.22,1.5,.37,.8+noise()*1.6,.37)
+}
+function dressRoom(){
+ if(scenery)scene.remove(scenery)
+ scenery=group(scene)
+ let theme=[1,3,0,1,3,4,2,2,4,4][index]
+ scene.fog.color.set(areas[theme][2])
+ for(let s of [-1,1]){
+ let a=group(scenery,s*1.34,.06,.94);a.rotation.y=-s*.34
+ ornament(a,theme,s)}
+ if(theme===0)for(let j=-4;j<=4;j++)box(scenery,iron,j*.33,2,-1,.11,4,.11)
+ if(theme===1||theme===3)box(scenery,areas[theme][2],0,.023,2.32,1.82,.02,6)
+}
+let trinkets=[],hintTimer
+function stash(){
+ trinkets=[]
+ let sides=shuffle([-1,1])
+ finds.forEach((kind,j)=>{
+ let side=sides[j],wall=kind==='Key'?true:kind==='Fang'?false:noise()<.5
+ let x=side*(wall?1.98:1.65),z=wall?.73:4.35+noise()*.75,y=wall?.92+noise()*.38:.82
+ if(wall){box(hall,iron,x,y,.53,.51,.87,.1);orb(hall,steel,x,y+.21,.64,.056)}
+ else{
+ for(let i=0;i<3;i++)stonework(hall,x,.1+.2*i,z,.61,.19,.56)
+ box(hall,gold,x,.58,z,.68,.05,.66)}
+ let a=group(hall,x,y,z)
+ if(kind==='Key'){
+ ring(a,'#ffdc62',0,.15,0,.128)
+ box(a,'#ffdc62',0,-.103,0,.057,.34,.065)
+ for(let h of [-.26,-.16])box(a,'#ffdc62',.056,h,0,.143,.052,.055)
+ }else if(kind==='Fang')blade(a,'Fang',-.12,-.16,0,.84).rotation.z=-.48
+ else if(kind==='Coin'){for(let h=0;h<5;h++)box(a,'#ffc649',0,h*.048-.18,0,.19,.04,.19,0,rod)}
+ else{orb(a,'#fc3557',0,-.02,0,.165,.2,.165);box(a,gold,0,.19,0,.14,.16,.14);box(a,bone,0,.14,0,.2,.05,.2)}
+ glow(a,0,.05,.05,kind==='Fang'?0x78eeff:0xffc048,.94)
+ let b=document.createElement('button')
+ b.className='find';b.setAttribute('aria-label','Take '+kind)
+ if(!renderer)b.textContent=({Key:'🔑',Fang:'†',Tonic:'⚗',Coin:'◉'})[kind]
+ $('#doors').append(b)
+ let item={a,b,kind,taken:false}
+ trinkets.push(item)
+ b.onclick=()=>{
+ if(item.taken||locked||selected>=0||mode!=='fork')return
+ item.taken=true;a.visible=false;b.remove();sound('coin')
+ let msg=''
+ if(kind==='Key'){keys++;msg='Brass key · Unlock a barred gate’s stash'}
+ if(kind==='Fang'){fang=true;msg='Frostfang · Equip in Equipment for stronger dodges'}
+ if(kind==='Tonic'){tonics++;msg='Tonic found · +30 life when used'}
+ if(kind==='Coin'){gain(8);msg='Found 8 gold'}
+ refreshBag()
+ clearTimeout(hintTimer);$('#walkHint').textContent=msg
+ hintTimer=setTimeout(()=>{if(mode==='fork')$('#walkHint').textContent='Tap a passage to inspect it'},3300)
+ }
+ })
+}
+function refreshBag(){$('#coin').textContent='◈ '+money+' g'+(keys?' · Key '+keys:'')}
+function projectLoot(ms){
+ for(let {a,b,taken} of trinkets){
+ if(taken)continue
+ let p=a.position.clone().project(hallCam)
+ b.style.left=(50+p.x*50)+'%';b.style.top=(50-p.y*50)+'%'
+ b.style.visibility=selected<0&&p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1?'visible':'hidden'
+ }
+}
+
 function buildHall(){
  if(hall)hall.traverse(a=>{if(a.isInstancedMesh)a.dispose();if(a.isSprite)a.material.dispose()})
  hall=new T.Scene();hall.background=new T.Color(0x101b23);hall.fog=new T.FogExp2(0x09111b,.048)
- hall.add(new T.HemisphereLight(0xc5daff,0x79718a,.83))
+ hall.add(new T.HemisphereLight(areas[styleId][3],0x79718a,1.08))
  exits=[];embers=[];lights=[];rockSeed=55+depth
  const hatch=choices.length===4,final=choices.length===2
  for(let i=-7;i<7;i++)for(let j=0;j<15;j++){
@@ -438,7 +729,7 @@ function buildHall(){
   for(let j of [3,6,9,12])pillar(hall,side*5.32,j)
   for(let j of [4.5,7.5,10.5]){
    let banner=group(hall,side*5.31,0,j);banner.rotation.y=-side*Math.PI/2
-   box(banner,0x792231,0,3.71,0,1.45,4.4,.06)
+   box(banner,areas[styleId][2],0,3.71,0,1.45,4.4,.06)
    for(let s of [-1,1])box(banner,gold,s*.64,3.72,.05,.035,4.4,.02)
    ring(banner,gold,0,3.4,.08,.34);box(banner,gold,0,3.4,.09,.25,.25,.02,.78)}
   pillar(hall,side*1.98,.15);torch(hall,side*1.98,2.04,.82)
@@ -469,8 +760,8 @@ function buildHall(){
  for(let j=0;j<8;j++)stonework(g,0,-.2-.22*j,1.9-.24*j,2,.22,.24)
  glow(g,0,.18,1,0x64ffcd,1.65)
  exits.push({g,leaf,spot:group(g,0,.12,1),position:new V3(0,.08,5),near:new V3(0,2.03,6.97),end:new V3(0,-.37,5.14)})}
- light(hall,0x79caff,0,4.4,4.9,37,10)
- for(let j of [3.6,7.7]){
+ light(hall,areas[styleId][1],0,4.4,4.9,37,10)
+ furnish();stash();bindBook();for(let j of (styleId===0||styleId===2?[]:styleId===4?[5]:[3.6,7.7])){
  let chandelier=group(hall,0,4.35,j)
  box(chandelier,iron,0,1.64,0,.065,3,.065)
  ring(chandelier,0x765033,0,0,0,.88).rotation.x=Math.PI/2
@@ -481,7 +772,7 @@ function buildHall(){
  if(k%2===0)beam(chandelier,iron,x,0,z,0,1.18,0,.034)}
  glow(chandelier,0,.35,0,0xffaf51,3)}
  hall.updateMatrixWorld(true)
- const buckets=new Map(),live=new Set([...embers,...exits.flatMap(x=>[x.leaf,x.decor])])
+ const buckets=new Map(),live=new Set([...trinkets.map(o=>o.a),...embers,...exits.flatMap(x=>[x.leaf,x.decor,x.guard])])
  hall.traverse(o=>{
  if(!o.isMesh)return
  for(let p=o;p;p=p.parent)if(live.has(p))return
@@ -531,6 +822,12 @@ function drawHall(ms){
  if(selected===3)e.leaf.rotation.x=progress*1.67
  else e.leaf.rotation.y=1.67*Math.min(1,progress*1.75)
  if(e.decor)e.decor.visible=false
+ if(barriers[selected]==='bars')e.guard.position.y=3.72*Math.min(1,progress*1.48)
+ if(barriers[selected]==='boards')e.guard.children.forEach((o,j)=>{
+ let f=Math.min(1,progress*2.2)
+ o.position.y=.71+j*.66-3.6*f*f
+ o.position.x=(j===1?-1:1)*f*1.8
+ o.rotation.z=[-.24,.38,-.36][j]+(j===1?-1:1)*f*1.45})
  let pt=e.near.clone().lerp(e.end,u)
  goal={...goal,x:pt.x,y:pt.y,z:pt.z,pitch:selected===3?-1.2:-.04}
  ease=.72}
@@ -541,7 +838,7 @@ function drawHall(ms){
  hallCam.rotation.set(pose.pitch,pose.yaw,0,'YXZ')
  hallCam.updateMatrixWorld()
  embers.forEach((a,j)=>{a.scale.y=1+.14*Math.cos(ms*.018+j);lights[j].intensity=10+Math.cos(ms*.015+j)})
- if(renderer)renderer.render(hall,hallCam)
+ if(renderer)renderer.render(hall,hallCam);projectLoot(ms)
  exits.forEach((e,n)=>{
  let p=e.position.clone();if(n!==3)p.y=1.19
  p.project(hallCam)
@@ -574,7 +871,7 @@ function useHall(){
  $('#survey').onclick=hallReset
 }
 addEventListener('keydown',e=>{
- if(mode!=='fork'||locked||e.repeat)return
+ if(folio.open||mode!=='fork'||locked||e.repeat)return
  if(e.key==='Escape'){hallReset();return}
  if(!renderer||selected>=0)return
  let k=e.key.toLowerCase()
@@ -590,17 +887,19 @@ function fork(){
  choices=depth===9?[[9,'Marrow King',0],[9,'Marrow King',45]]:[0,1,2].map(k=>[pool[k%pool.length],enemies[k],bounty[k]])
  if([2,6].includes(depth))choices.push([-1,'',0])
  selected=-1;locked=false;stance=false;ward=stepsLeft=0;pose=pan=null
- show('fork','empty','','','',[],' ')
+ clearTimeout(hintTimer);prepareVault();show('fork','empty','','','',[],' ')
  $('#actions').innerHTML='<div id="roam"></div><div id="doors"></div><button id="survey" hidden>‹ Look around</button><div id="walkHint">'+(renderer?'Drag to look · Tap the floor to walk<br>':'')+'Tap a passage to inspect it</div><div id="nearDoor"><div id="reading" aria-live="polite"></div><div id="pass"></div></div>'
  choices.forEach((c,n)=>{
  let b=document.createElement('button');b.innerHTML='<kbd>'+(n+1)+'</kbd>'+dir[n]
- b.setAttribute('aria-label','Inspect '+dir[n]);b.onclick=()=>inspect(n);$('#doors').append(b);buttons.push(b)})
- buildHall();useHall();hallReset();drawHall(performance.now())
+ if(!renderer&&barriers[n]&&barriers[n]!=='wood')b.innerHTML+='<small>'+barriers[n]+'</small>';b.setAttribute('aria-label','Inspect '+dir[n]);b.onclick=()=>inspect(n);$('#doors').append(b);buttons.push(b)})
+ refreshBag();document.body.dataset.chamber=styleId;buildHall();useHall();hallReset();drawHall(performance.now())
 }
 function inspect(n){
  if(locked)return
  selected=n;faceHall(n)
  let c=choices[n], [i,e,b]=c, [roomName,clue,mark]=reading(c),skip=i<0
+ if(barriers[n]==='bars')clue+=(keys?' Spend a key on entry for 15 gold.':' The gate lifts freely. A key opens its stash.')
+ if(barriers[n]==='boards')clue+=hands.includes('Axe')?' Your axe splits the boards. The guard starts exposed.':' Smash through. An axe would give you a free strike.'
  let [skill,detail]=gifts[job]
  if(job==='Rogue'&&i===9){skill='Poison blade';detail='Every successful strike or counter deals 4 extra damage.'}
  let remaining=2-spent
@@ -609,7 +908,7 @@ function inspect(n){
  $('#reading').innerHTML='<b>'+dir[n]+' · '+mark+(skip?'':' · '+reward(b)+' g bounty')+'</b><h3>'+roomName+'</h3><div class="tell">'+clue+'</div><div class="gift">'+(skip?'No class charge needed.':remaining?skill+' — '+detail:'No charges left. Your passive abilities still work.')+'</div>'
  let bar=$('#pass');bar.replaceChildren()
  function add(label,special){let btn=document.createElement('button');btn.innerHTML='<kbd>'+(buttons.length+1)+'</kbd>'+label;btn.onclick=()=>cross(n,special);bar.append(btn);buttons.push(btn)}
- add(skip?'Take the shortcut':'Enter '+dir[n],false)
+ add(skip?'Take the shortcut':barriers[n]==='boards'?'Break boards':barriers[n]==='bars'?keys?'Unlock +15 g':'Lift gate':'Enter '+dir[n],false)
  if(!skip&&remaining)add(skill+' ('+remaining+')',true)
 }
 function cross(n,special){
@@ -620,14 +919,16 @@ function cross(n,special){
  sound('door')
  setTimeout(()=>{
  document.body.classList.remove("examining","crossing");if(i===-1){unused.splice(unused.indexOf(choices[0][0]),1);route.push('Bypass');depth++;fork();return}
+ if(barriers[n]==='bars'&&keys){keys--;gain(15)}
+ axeOpening=barriers[n]==='boards'&&hands.includes('Axe')
  stance=special
  if(special){spent++;ward=job==='Mage'?2:job==='Cleric'?1:0}
  enter(i,e,b)
  },matchMedia('(prefers-reduced-motion: reduce)').matches?0:920)
 }
-function enemyLife(e,b){return (depth===9?118:20+depth*4)+foes[e][0]+b}
+function enemyLife(e,b){if(e===lichName)return 210;return (depth===9?164:54+depth*5)+foes[e][0]+b}
 function reward(b){return (depth===9?100:10+depth*2)+b}
-function enter(i,e,b){index=i;enemy=e;bonus=b;unused=unused.filter(x=>x!==i);cleared=looted=seen=false;route.push(rooms[i]?.[0]||'Throne');if(stance){
+function enter(i,e,b){index=i;dressRoom();enemy=e;bonus=b;unused=unused.filter(x=>x!==i);cleared=looted=seen=false;route.push(rooms[i]?.[0]||'Throne');if(stance){
  log=gifts[job][0]+' prepared.'
  if(job==='Rogue'){if(i===9)log='Poison blade · +4 damage per hit.';else{looted=true;gain(rooms[i][9]);log='You slip past the trap and steal '+rooms[i][9]+' gold.'}}
  }room()}
@@ -637,20 +938,21 @@ if(!cleared)a.push(['Fight · '+enemy,fight])
 else a.push(['Choose a door',()=>{depth++;fork()}])
 if(r&&!looted)a.push([r[1],trap])
 if(depth>=4)a.push(['The Artificer',smith])
-a.push(['Equipment',gear])
+a.push([fang&&!hands.includes('Fang')?'Equipment · Fang':'Equipment',gear])
 if(tonics&&hp<maxhp())a.push(['Tonic +30 ('+tonics+')',()=>{tonics--;hp=Math.min(maxhp(),hp+30);room()}])
 show('room',cleared?looted?'empty':'chest':art(),cleared?'Passage open':foes[enemy][4]+'　·　'+enemyLife(enemy,bonus)+' HP',cleared?looted?'The stairs await':'One last look?':enemy,(cleared?'Leaving seals this chamber behind you.':'Combat starts on Fight. React before the bar runs out.')+(r&&!looted?' A '+kind(index).toLowerCase()+' trap guards '+r[9]+' gold.':'')+(depth===4?' The Artificer is here.':''),a)}
 function trap(){let r=rooms[index],gift=seen&&job===(magic(index)?'Mage':'Rogue')
 show('trap',index===6?'chest':'prop',kind(index)+' trap　◆　'+r[9]+' g',r[1],r[2]+(seen?'<br>'+r[3]:'')+(gift?'<br><b>'+job+' insight · '+r[4+safe[index]]+' is safe.</b>':''),[...seen?[]:[['Examine nearby',()=>{seen=true;trap()}]],[r[4],()=>take(0)],[r[5],()=>take(1)],['Leave it',room]])}
-const power={Sword:12,Mace:17,Axe:20,Dagger:14,Wand:17,Orb:14,Bow:18,Relic:14,Kick:7}
-function gear(){let rack=[...new Set([...classes[job].slice(0,2),'Sword','Mace','Axe'])]
-show('gear','empty',job+'　·　'+tonics+' tonics','Equipment',classes[job][2]+'<br>Tap either hand to cycle weapons. A second weapon adds 3 damage. Axes double incoming damage on a swing. Swords improve parries.<br>'+ (wounds.map(p=>p+' — '+effect(p)).join('<br>')||'No untreated injuries.')+(fixed.length?'<br>Mechanical replacements — '+fixed.join(', '):''),[...hands.map((w,i)=>[(i?'Right':'Left')+' · '+(w?w+' '+damage(w):'Lost')+' ↻',arm(i)?null:()=>{hands[i]=rack[(rack.indexOf(w)+1)%rack.length];gear()}]),['Return',room],['Restart',()=>$('dialog').showModal()]])}
+const power={Sword:12,Mace:17,Axe:20,Fang:16,Dagger:14,Wand:17,Orb:14,Bow:18,Relic:14,Kick:7}
+function gear(){let rack=[...new Set([...classes[job].slice(0,2),'Sword','Mace','Axe',...(fang?['Fang']:[])])]
+show('gear','empty',job+'　·　'+tonics+' tonics','Equipment',classes[job][2]+(fang?'<br>Frostfang · Equip Fang for +4 counter damage on Duck and Sidestep.':'')+'<br>Tap either hand to cycle weapons. A second weapon adds 3 damage. Axes double incoming damage on a swing. Swords improve parries.<br>'+ (wounds.map(p=>p+' — '+effect(p)).join('<br>')||'No untreated injuries.')+(fixed.length?'<br>Mechanical replacements — '+fixed.join(', '):''),[...hands.map((w,i)=>[(i?'Right':'Left')+' · '+(w?w+' '+damage(w):'Lost')+' ↻',arm(i)?null:()=>{if(hands[1-i]==='Fang')rack=rack.filter(x=>x!=='Fang');hands[i]=rack[(rack.indexOf(w)+1)%rack.length];gear()}]),['Return',room],['Restart',()=>$('dialog').showModal()]])}
 function fight(){turn=0;foe=enemyLife(enemy,bonus);pattern=foes[enemy][3];if(enemy==='Wraith')pattern=shuffle(['T','C','S']).join('')+'O'
+if(axeOpening){pattern='O'+pattern;log='Boards split · Free strike!'}
 if(stance&&job==='Warrior'){let impact=Math.min(foe-1,18);foe-=impact;pattern='O'+pattern;log='Breach · '+impact+' damage. Strike now!'}
 if(stance&&job==='Ranger'){pattern='OO'+pattern;log='Caught in the snare.'}
 if(job==='Ranger'&&hands.includes('Bow')){foe-=9;log='First shot　−9 life'}combat()}
 const moves={T:'Thrust',S:'Sweep',C:'Crush',O:'Opening'}
-function move(n=0){let start=stance?(job==='Warrior'?1:job==='Ranger'?2:0):0,t=turn+n;return t<start?'O':pattern[start+(t-start)%(pattern.length-start)]}
+function move(n=0){let start=Number(axeOpening)+(stance?(job==='Warrior'?1:job==='Ranger'?2:0):0),t=turn+n;return t<start?'O':pattern[start+(t-start)%(pattern.length-start)]}
 function damage(w){return Math.max(3,power[w]-(w==='Mace'&&index===9?4:0)+(hands.every(Boolean)?3:0)-eyes()*3)}
 function incoming(){return move()==='O'?0:foes[enemy][1]-(job==='Warrior'?4:0)}
 function combat(){
@@ -659,12 +961,12 @@ if(!hands.some(Boolean))a[0]=['Kick '+damage('Kick'),()=>act('Kick')]
 a.push(['Parry',hands.some(Boolean)?()=>act('T'):null],['Duck',()=>act('S')],['Sidestep',()=>act('C')])
 if(hero)cam.remove(hero);hero=group(cam);if(!cam.parent)scene.add(cam)
 hands.forEach((w,i)=>{if(w)blade(hero,w,(i?1:-1)*Math.min(.52,cam.aspect*.36),-.49,-1.13,.48).rotation.z=i?.25:-.25})
-let ms=Math.max(1750,4050-depth*210+foes[enemy][2]+(job==='Ranger'?700:0)-(bonus===45?250:0))
+let ms=Math.max(1650,4050-(enemy===lichName&&enraged?550:0)-depth*210+foes[enemy][2]+(job==='Ranger'?700:0)-(bonus===45?250:0))
 let response={T:hands.some(Boolean)?'Parry':'Sidestep',S:'Duck',C:'Sidestep',O:'Strike'}
 show('fight',art(),enemy+'　◆　'+foe+' life'+(ward?' · Ward '+ward:''),moves[m]+'　·　'+(m==='O'?'Strike now':incoming()+' damage'),'<div id=meter><div></div></div><b>'+(ms/1000).toFixed(1)+'s'+(depth<2?'　·　'+response[m]:'')+(lost('Hearing')?'':'　·　Next '+moves[move(1)])+'</b>',a,(hands.some(Boolean)?'Parry':'Sidestep')+' thrusts　 ·　 Duck sweeps　 ·　 Sidestep crushes')
 $('#meter div').animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:ms,fill:'forwards'})
 deadline=performance.now()+ms;alarm=setTimeout(()=>act('!'),ms)}
-function counter(m){return m==='O'?0:m==='T'&&hands.includes('Sword')?10:hands.some(Boolean)?5:2}
+function counter(m){if(hands.includes('Fang')&&['S','C'].includes(m))return 9;return m==='O'?0:m==='T'&&hands.includes('Sword')?10:hands.some(Boolean)?5:2}
 function act(w){
 if(mode!=='fight')return
 clearTimeout(alarm);if(performance.now()>deadline)w='!'
@@ -672,20 +974,28 @@ let m=move(),attack=w.length>1,ok=!attack&&m!=='O'&&(w===m&&(w!=='T'||hands.some
 let dealt=attack?damage(w):ok?counter(m):0
 if(dealt&&stance&&job==='Rogue'&&index===9)dealt+=4;foe-=dealt;if(dealt){anim=performance.now();sound('strike')}
 let loss=(foe>0&&!ok?incoming()*(w==='Axe'?2:1):0)+(attack&&lost('Lungs')?2:0)+(ok&&w!=='T'?Math.min(hp-1,legs()*2):0)
+let fed=0
+if(enemy===lichName&&foe>0){
+ if(loss&&incoming()&&!ok){fed=Math.min(7,210-foe);foe+=fed}
+ if(!enraged&&foe<=105){enraged=true;pattern='CSOTSTCO';turn=-1}
+}
 let protect=ward>0&&job==='Mage'&&foe>0&&!ok&&incoming()>0
 if(protect){ward--;loss=attack&&lost('Lungs')?2:0}
 turn++;hit(loss);log=(w==='!'?'Too slow':ok?'Counter':attack?w:'Missed')+'　−'+dealt+' enemy life'+(loss?'　/　−'+loss+' life':'')
+if(enemy===lichName)log+=(fed?' · Fed +'+fed:'')+(enraged?' · Frenzy':'')
 if(protect)log='Time folds. Hit cancelled · '+ward+' remaining.'
 if(!hp&&job==='Cleric'&&ward){ward=0;hp=35;log='The seal breaks. You return with 35 life.'}
 if(!hp)return end(false)
 if(foe<=0){cleared=true;if(job==='Cleric')hp=Math.min(maxhp(),hp+7)
+if(enemy===lichName){gain(180);return lichVictory()}
 let n=reward(bonus);gain(n);log=enemy+' defeated　+'+n+' g'+(job==='Cleric'?' · Blessing':'')
-if(index===9)return show('escape','exit','The king is dust','Daylight','You turn the key. Cold rain falls on the other side.',[['Leave with '+money+' gold',()=>end(true)]])
+if(index===9)return throneChoice()
 return room()}combat()}
 function take(i){
-let protect=false,r=rooms[index];looted=true
+let fed=0,protect=false,r=rooms[index];looted=true
 if(i===safe[index]){gain(r[9]);log=r[8]+'　+'+r[9]+' g'}
 else{let p=r[6];wounds.push(p);scars++;if(parts.indexOf(p)<2)hands[parts.indexOf(p)]=null;hit(9);hp=Math.min(hp,maxhp());log=r[7]+' Lost '+p.toLowerCase()+'. '+effect(p)}
+if(enemy===lichName)log+=(fed?' · Fed +'+fed:'')+(enraged?' · Frenzy':'')
 if(protect)log='Time folds. Hit cancelled · '+ward+' remaining.'
 if(!hp&&job==='Cleric'&&ward){ward=0;hp=35;log='The seal breaks. You return with 35 life.'}
 if(!hp)return end(false)
@@ -724,14 +1034,14 @@ box(p,iron,.6,1,0,.13,.47,.47,.36);orb(p,steel,-.67,.53,0,.17)
 skull(p,.82,false);orb(p,red,-.38,.27,.2,.31);orb(p,bone,.38,.27,.2,.29)
 }
 }
-const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=7
+const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=8
 let scores=[],remote=[],status='',persist=true,rankBy='gold',filter='Overall',world=false
 try{scores=JSON.parse(localStorage.getItem('dc2runs')||'[]').filter(valid)}catch{persist=false}
 function valid(v){return v&&names.includes(v.job)&&/^[A-Za-z0-9_-]{1,39}$/.test(v.name)&&['gold','hp','mods','time'].every(k=>Number.isSafeInteger(v[k]))&&v.gold>=0&&v.gold<=925&&v.hp>0&&v.hp<=100&&v.mods>=0&&v.mods<=9&&v.time>=0&&v.time<8640000}
 function clock(t){return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function end(win){let elapsed=Math.floor((performance.now()-started)/1000)
 if(win){last={job,name:alias,time:elapsed,gold:money,hp,mods:fixed.length};scores.unshift(last);try{localStorage.setItem('dc2runs',JSON.stringify(scores))}catch{persist=false}}
-show('end',win?'exit':'king',job+'　·　'+clock(elapsed),win?money+' gold recovered':'Curiosity killed the cat',earned+' g collected　·　'+(earned-money)+' g spent　·　'+hp+' HP<br>'+scars+' injuries　·　'+fixed.length+' modifications'+(win&&online?'<br>Share opens a public GitHub issue draft with your username and stats. Submit it under your GitHub name to join the board.':''),[...win&&online?[['Share score',()=>share(last)]]:[],['Leaderboard',()=>board()],['New descent',()=>restartGame()]],'DEADCAT　 ◆　 ARAGONAUT GAMES')}
+show('end',win?'exit':enemy===lichName?lichName:'king',job+'　·　'+clock(elapsed),win?money+' gold recovered':'Curiosity killed the cat',earned+' g collected　·　'+(earned-money)+' g spent　·　'+hp+' HP<br>'+scars+' injuries　·　'+fixed.length+' modifications'+(win&&online?'<br>Share opens a public GitHub issue draft with your username and stats. Submit it under your GitHub name to join the board.':''),[...win&&online?[['Share score',()=>share(last)]]:[],['Leaderboard',()=>board()],['New descent',()=>restartGame()]],'DEADCAT　 ◆　 ARAGONAUT GAMES')}
 function share(s){let q=new URLSearchParams({title:'Deadcat escape · '+s.job+' · '+s.gold+' gold',body:'DEADCAT2 '+[s.job,s.gold,s.hp,s.mods,s.time,s.name].join(' ')})
 let url='https://github.com/'+repo+'/issues/new?'+q;if(mobile)location.href=url;else window.open(url,'_blank','noopener,noreferrer')}
 async function fetchRuns(){
@@ -768,7 +1078,7 @@ function updates(){
  if(mobile?.previous)actions.push(['Restore build '+mobile.previous,()=>show('restore','empty','Updates','Restore the previous game?','Your username and local scores will be retained.',[['Restore & restart',()=>mobile.restore()],['Cancel',updates]],'')])
  if(!mobile||!mobile.apkBuild)actions.push(['Download APK',()=>location.href=host+'Deadcat.apk'])
  actions.push(['Back to title',title])
- show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.5.1</b><br>'+(mobile&&!mobile.apkBuild?'Install the new APK over this app to hide the Android system bars. Keep the existing app installed.':'Walk the crossroads. Sound pauses when you leave the game.')+'',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
+ show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.6.0</b><br>'+(mobile&&!mobile.apkBuild?'Install the new APK over this app to hide the Android system bars. Keep the existing app installed.':'Find lost books in the Elkswood, fill your Chronicle and uncover a secret boss.')+'',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
 }
 async function checkVersion(silent){
  if(busy)return;busy=true;if(!silent)updates()
@@ -782,8 +1092,8 @@ async function checkVersion(silent){
 async function applyUpdate(){if(!mobile)return location.replace(host+'?build='+newBuild.build)
  busy=true;updates();$('#desc').textContent='Downloading and verifying the game…'
  try{await mobile.install()}catch{busy=false;message='Update failed verification or storage. Your installed game is unchanged.';updates()}}
-window.dcBack=()=>{if(busy)return true;if($('dialog').open){$('dialog').close();return true}
-if(mode==='fork'&&(selected>=0||!$('#survey').hidden))hallReset();else if(mode==='profile'||mode==='restore')updates();else if(['updates','help','classes'].includes(mode)||mode==='board'&&!started)title();else if(['gear','smith','trap','result'].includes(mode))room();else return false;return true}
+window.dcBack=()=>{if(busy)return true;if(folio.open){folio.close();return true}if($('dialog').open){$('dialog').close();return true}
+if(mode==='fork'&&(selected>=0||!$('#survey').hidden))hallReset();else if(mode==='profile'||mode==='restore')updates();else if(['updates','help','classes','chronicle'].includes(mode)||mode==='board'&&!started)title();else if(['gear','smith','trap','result'].includes(mode))room();else return false;return true}
 let nativeAway=!!(mobile&&parent.deadcatAway),away=false,pageGone=false,themeRequested=false
 function blocked(){return muted||nativeAway||away||pageGone||document.hidden}
 function syncAudio(){
