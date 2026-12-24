@@ -417,7 +417,7 @@ function gain(n){sound("coin");money+=n;earned+=n}
 function hit(n){if(!n)return;sound("hurt");hp=Math.max(0,hp-n);shake=prefs.reduce?0:performance.now();$('#hit').animate([{opacity:.9},{opacity:0}],450)}
 function show(m,v,t,h,desc,actions,foot=''){
 mode=m;trailBtn.hidden=!(m==='room'||m==='fork'&&(depth>0||landing.chosen>=0));runButton.hidden=!['fork','room','fight','trap','result','smith','gear','challenge','escape'].includes(m);document.body.dataset.view=m;model(v)
-$('header').style.display=['title','classes','board','help','profile','updates','restore','chronicle','shop'].includes(m)?'none':'flex';$('#intro').style.display=m==='title'?'':'none'
+$('header').style.display=['title','classes','board','help','profile','updates','restore','chronicle','shop','share'].includes(m)?'none':'flex';$('#intro').style.display=m==='title'?'':'none'
 $('#hp').innerHTML='<b>Life　'+hp+' / '+maxhp()+'</b><i><em style="width:'+hp/maxhp()*100+'%"></em></i>'
 $('#coin').textContent='◈ '+money+' g'
 $('#loc').innerHTML='<small>'+ job+' · '+(depth===9?'Throne':'Floor '+(depth+1))+'</small><br>'+ (m==='fork'?areas[styleId][0]:rooms[index]?.[0]||'The Ossuary')
@@ -553,7 +553,7 @@ const ivoryScab=0xffebba
 const stock=[
  ['Weapons',['Plain','Tempered','Runed','Starforged'],[80,225,450],n=>'+'+4*n+' strike · +'+n+' counter','Improves every weapon, including your one-handed backup.'],
  ['Armour',['Travelling clothes','Hide coat','Chain shirt','Elkguard plate'],[65,200,390],n=>n?'−'+n*3+' damage per hit':'No protection','Protects against monsters. Traps and injuries still hurt.'],
- ['Charms',['No charm','Hare’s foot','Glass hourglass','Stillwater dial'],[45,160,350],n=>'+'+(n*.25).toFixed(2)+'s to react','Gives you longer to respond to every combat move.'],
+ ['Charms',['No charm','Hare’s foot','Glass hourglass','Stillwater dial'],[45,160,350],n=>'+'+(n*.25).toFixed(2)+'s to react','Adds reaction time and previews the next attack on deep floors if you can hear.'],
  ['Vitality',['Untrained','Stout','Hardy','Ironheart'],[55,175,325],n=>100+20*n+' maximum life','Permanent training for every class.'],
  ['Supplies',['Single flask','Double belt','Field kit','Apothecary kit'],[75,210,370],n=>(n+1)+' starting tonic'+(n?'s':''),'Each tonic restores up to 30 life. Refills every run.']
 ]
@@ -613,8 +613,8 @@ function visitShop(i=-1){
  show('shop','scab','Elkswood　◆　'+purse.gold+' g saved',label,shopError||body,actions,i<0?'Upgrades carry over to every class. Abandoning a run forfeits its gold.':i<3?'Buy to equip immediately. Switch owned gear for free.':'Each purchase permanently improves your next runs.')
 }
 
-function title(){show('title',lichName,'','','Escape with as much gold as you dare.',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates],['Chronicle · '+tally(),chronicle],["Scab’s Shop · "+purse.gold+" g",()=>visitShop()]],'v0.10.0　 ◆　 '+alias)}
-function help(){show('help','bone','Field notes','Race the crypt','Choose one passage per floor. The others seal. Turn south to climb back up, or use Backtrack to revisit any opened room. Examine treasures at your leisure. Drag to search the walls and floor. Tap loose items to take them. Check Equipment for enemy weaknesses. Losing an arm draws your backup weapon. Keys open gate stashes. An equipped axe breaks boards for a free strike. Spend a class charge or enter normally. The Artificer joins you on floor five. Scab banks all unspent gold on escape and half on death. Buy gear at his shop before your next descent.<br><br>Only combat has a deadline. Parry thrusts, duck sweeps and sidestep crushing blows. Strike during openings or risk a hit. Without arms, sidestep thrusts and kick.<br><br>Tap a button or use its number. Escape time includes exploration and repairs.',[['Choose adventurer',selectClass],['Back',title]],'A killing blow lands first.')}
+function title(){show('title',lichName,'','','Escape with as much gold as you dare.',[['Choose adventurer',selectClass],['How to play',help],['Leaderboard',()=>board()],['Updates',updates],['Chronicle · '+tally(),chronicle],["Scab’s Shop · "+purse.gold+" g",()=>visitShop()]],'v0.10.1　 ◆　 '+alias)}
+function help(){show('help','bone','Field notes','Race the crypt','Choose one passage per floor. The others seal. Turn south to climb back up, or use Backtrack to revisit any opened room. Examine treasures at your leisure. Drag to search the walls and floor. Tap loose items to take them. Check Equipment for enemy weaknesses. Losing an arm draws your backup weapon. Keys open gate stashes. An equipped axe breaks boards for a free strike. Spend a class charge or enter normally. The Artificer joins you on floor five. Scab banks all unspent gold on escape and half on death. Buy gear at his shop before your next descent.<br><br>Only combat has a deadline. From floor four, attacks change order. Equip a charm to see the next move between openings. Parry thrusts, duck sweeps and sidestep crushing blows. Strike during openings or risk a hit. Without arms, sidestep thrusts and kick.<br><br>Tap a button or use its number. Escape time includes exploration and repairs.',[['Choose adventurer',selectClass],['Back',title]],'A killing blow lands first.')}
 function selectClass(){
 sound('theme')
 show('classes','empty','Aragonaut Games　 ◆　 Deadcat','Choose your adventurer',''+maxhp()+' life · '+(1+rank(4))+' tonic(s) · '+stock[0][1][rank(0)]+' weapons<br>'+stock[1][1][rank(1)]+' · '+stock[2][1][rank(2)]+'',names.map(n=>[ '<strong>'+n+'</strong><b>'+classes[n][0]+' · 2H<br>Backup · '+classes[n][1]+'</b><span>'+classes[n][2]+'</span>',()=>start(n)]).concat([['Back',title]]),'Two class actions per descent · Passive talents always active')}
@@ -1657,10 +1657,16 @@ function chooseRune(v){
 }
 // Pre-roll full cycles so the next move shown on screen remains accurate.
 function attackChain(base){
- let deck=base
+ let deck=''
  for(let i=0;i<12;i++){
   let queue=shuffle([...base].filter(m=>m!=='O'))
-  deck+=[...base].map(m=>m==='O'?m:queue.pop()).join('')
+  let combo=queue.join('')
+  let count=base.length-queue.length
+  if(count===2){
+   let split=2+Math.floor(Math.random()*3)
+   combo=combo.slice(0,split)+'O'+combo.slice(split)
+  }
+  deck+=combo+'O'
  }
  return deck
 }
@@ -1674,8 +1680,8 @@ const moves={T:'Thrust',S:'Sweep',C:'Crush',O:'Opening'}
 function move(n=0){let start=Number(axeOpening)+(stance?(job==='Warrior'?1:job==='Ranger'?2:0):0),t=turn+n;return t<start?'O':pattern[start+(t-start)%(pattern.length-start)]}
 function incoming(){return move()==='O'?0:Math.max(2,foes[enemy][1]+4+Math.floor(depth*.8)-(job==='Warrior'?4:0)-3*rank(1))}
 function reactionWindow(){
- let base=2650-depth*157+foes[enemy][2]-(bonus===45?200:0)-(enemy===lichName&&enraged?360:0)
- return Math.max(950,base)+(job==='Ranger'?700:0)+rank(2)*250
+ let base=(depth<2?2400-depth*200:1920-depth*119)+foes[enemy][2]-(bonus===45?200:0)-(enemy===lichName&&enraged?360:0)
+ return Math.max(780,base)+(job==='Ranger'?700:0)+rank(2)*250
 }
 function combat(){
 let m=move(),w=held(),a=[[weaponName(w)+' · '+matchText(w),()=>act(w)]]
@@ -1684,10 +1690,14 @@ if(hero)cam.remove(hero);hero=group(cam);if(!cam.parent)scene.add(cam)
 drawWeapon(w)
 let ms=reactionWindow()
 let response={T:hands.some(Boolean)?'Parry':'Sidestep',S:'Duck',C:'Sidestep',O:'Strike'}
-show('fight',art(),enemy+'　◆　'+foe+' life'+(ward?' · Ward '+ward:''),moves[m]+'　·　'+(m==='O'?'Strike now':incoming()+' damage'),'<div id=meter><div></div></div><b>'+(ms/1000).toFixed(1)+'s'+(depth<2?'　·　'+response[m]:'')+(lost('Hearing')?'':'　·　Next '+moves[move(1)])+'</b>',a,(hands.some(Boolean)?'Parry':'Sidestep')+' thrusts　 ·　 Duck sweeps　 ·　 Sidestep crushes')
+show('fight',art(),enemy+'　◆　'+foe+' life'+(ward?' · Ward '+ward:''),moves[m]+'　·　'+(m==='O'?'Strike now':incoming()+' damage'),'<div id=meter><div></div></div><b>'+(ms/1000).toFixed(1)+'s'+(depth<2?'　·　'+response[m]:'')+(lost('Hearing')||depth>=3&&m!=='O'&&!rank(2)?'':'　·　Next '+moves[move(1)])+'</b>',a,(hands.some(Boolean)?'Parry':'Sidestep')+' thrusts　 ·　 Duck sweeps　 ·　 Sidestep crushes')
 $('#meter div').animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:ms,fill:'forwards'})
 deadline=performance.now()+ms;alarm=setTimeout(()=>act('!'),ms)}
-function counter(m){if(hands.includes('Fang')&&['S','C'].includes(m))return 9;return m==='O'?0:m==='T'&&hands.includes('Sword')?10:hands.some(Boolean)?5:2}
+function counter(m){
+ let hit=counterPower(m)
+ return depth<2||!hands.some(Boolean)?hit:Math.max(2,hit-2)
+}
+function counterPower(m){if(hands.includes('Fang')&&['S','C'].includes(m))return 9;return m==='O'?0:m==='T'&&hands.includes('Sword')?10:hands.some(Boolean)?5:2}
 function act(w){
 if(mode!=='fight'||pauseBox.open||(w.length>1&&w!==held()))return
 clearTimeout(alarm);if(performance.now()>deadline)w='!'
@@ -1755,16 +1765,47 @@ box(p,iron,.6,1,0,.13,.47,.47,.36);orb(p,steel,-.67,.53,0,.17)
 skull(p,.82,false);orb(p,red,-.38,.27,.2,.31);orb(p,bone,.38,.27,.2,.29)
 }
 }
-const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=18
+const repo='aragonaut/deadcat',host='https://aragonaut.github.io/deadcat/',version=19
 let scores=[],remote=[],status='',persist=true,rankBy='gold',filter='Overall',world=false
-try{scores=JSON.parse(localStorage.getItem('dc2runs')||'[]').filter(valid)}catch{persist=false}
+try{scores=JSON.parse(localStorage.getItem('dc2runs')||'[]').filter(valid);last=scores[0]}catch{persist=false}
 function valid(v){return v&&names.includes(v.job)&&/^[A-Za-z0-9_-]{1,39}$/.test(v.name)&&['gold','hp','mods','time'].every(k=>Number.isSafeInteger(v[k]))&&v.gold>=0&&v.gold<=1500&&v.hp>0&&v.hp<=160&&v.mods>=0&&v.mods<=9&&v.time>=0&&v.time<8640000}
 function clock(t){return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function end(win){if(settled)return;let deposit=settle(win);let elapsed=Math.floor((performance.now()-started)/1000)
 if(win){last={job,name:alias,time:elapsed,gold:money,hp,mods:fixed.length};scores.unshift(last);try{localStorage.setItem('dc2runs',JSON.stringify(scores))}catch{persist=false}}
-show('end',win?'exit':enemy===lichName?lichName:'king',job+'　·　'+clock(elapsed),win?money+' gold recovered':'Curiosity killed the cat',deposit+'<br>'+earned+' g collected　·　'+(earned-money)+' g spent　·　'+hp+' HP<br>'+scars+' injuries　·　'+fixed.length+' modifications'+(win&&online?'<br>Share opens a public GitHub issue draft with your username and stats. Submit it under your GitHub name to join the board.':''),[...win&&online?[['Share score',()=>share(last)]]:[],['Leaderboard',()=>board()],["Scab’s Shop",()=>{leaveRun();visitShop()}],['Main menu',leaveRun],['New descent',()=>{leaveRun();selectClass()}]],'DEADCAT　 ◆　 ARAGONAUT GAMES')}
-function share(s){let q=new URLSearchParams({title:'Deadcat escape · '+s.job+' · '+s.gold+' gold',body:'DEADCAT2 '+[s.job,s.gold,s.hp,s.mods,s.time,s.name].join(' ')})
-let url='https://github.com/'+repo+'/issues/new?'+q;if(mobile)location.href=url;else window.open(url,'_blank','noopener,noreferrer')}
+show('end',win?'exit':enemy===lichName?lichName:'king',job+'　·　'+clock(elapsed),win?money+' gold recovered':'Curiosity killed the cat',deposit+'<br>'+earned+' g collected　·　'+(earned-money)+' g spent　·　'+hp+' HP<br>'+scars+' injuries　·　'+fixed.length+' modifications'+(win&&online?'<br>Share score lets you review a public GitHub draft.':''),[...win&&online?[['Share score',()=>share(last)]]:[],['Leaderboard',()=>board()],["Scab’s Shop",()=>{leaveRun();visitShop()}],['Main menu',leaveRun],['New descent',()=>{leaveRun();selectClass()}]],'DEADCAT　 ◆　 ARAGONAUT GAMES')}
+function share(s){
+ if(!valid(s))return
+ let body='DEADCAT2 '+[s.job,s.gold,s.hp,s.mods,s.time,s.name].join(' ')
+ let url='https://github.com/'+repo+'/issues/new?'+new URLSearchParams({title:'Deadcat escape · '+s.job+' · '+s.gold+' gold',body})
+ function notice(t){if(mode==='share')$('#note').textContent=t}
+ async function copy(value){
+  let field=$('#draft')
+  field.value=value;field.focus();field.select();field.setSelectionRange(0,value.length)
+  let copied=false
+  try{copied=document.execCommand('copy')}catch{}
+  if(!copied)try{await navigator.clipboard.writeText(value);copied=true}catch{}
+  notice((copied?'Copied. ':'Long press the selected text and choose Copy. ')+(value===url?'Paste the link in your browser.':'Paste this line in the GitHub issue body.'))
+ }
+ function openDraft(){
+  try{
+   if(mobile){
+    if(!mobile.openScore(url))throw Error()
+   }else window.open(url,'_blank','noopener,noreferrer')
+   notice('Submit the issue on GitHub to finish. If it didn’t open, use Copy link.')
+  }catch{notice('Couldn’t open GitHub. Use Copy link and paste it in a browser.')}
+ }
+ let direct=!mobile||typeof mobile.openScore==='function'
+ let actions=[]
+ if(direct)actions.push(['Open GitHub',openDraft])
+ actions.push(['Copy link',()=>copy(url)],['Copy score text',()=>copy(body)],['Leaderboard',board],['Main menu',()=>started?leaveRun():title()])
+ show('share','empty',s.job+' · '+clock(s.time)+' · '+s.gold+' g','Share score',
+  s.name+' · '+s.hp+' HP · '+s.mods+' modifications<br><br>'+
+  (direct?'Open the draft in your browser.':'Copy the link below and paste it into your browser.')+
+  ' Sign in to GitHub and submit the issue to publish your score and username publicly. Check the issue body matches this line.'+
+  '<p style="overflow-wrap:anywhere;color:#9ce6b6">'+body+'</p><textarea aria-label="Score draft" readonly id="draft" rows="3" style="width:95%;font:14px system-ui;color:#e9dbb9;background:#10181b"></textarea>',
+  actions,persist?'Your escape is saved on this device.':'Storage unavailable. Copy the link before closing.')
+ $('#draft').value=url;$('#draft').onclick=e=>e.target.select()
+}
 async function fetchRuns(){
 status='Loading public scores…';board()
 try{let rows=[],page=1,items
@@ -1781,7 +1822,8 @@ function board(){
 let rows=(world?remote:scores).filter(v=>filter==='Overall'||v.job===filter).sort((a,b)=>(rankBy==='time'||rankBy==='mods'?a[rankBy]-b[rankBy]:b[rankBy]-a[rankBy])||b.gold-a.gold||a.mods-b.mods||b.hp-a.hp||a.time-b.time)
 let options=(ls,sel)=>ls.map(n=>'<option '+(sel===n?'selected':'')+'>'+n+'</option>').join('')
 let desc='<select aria-label="Class" id=filter>'+options(['Overall',...names],filter)+'</select><select aria-label="Ranking" id=rank>'+Object.entries({gold:'Most gold',time:'Fastest',mods:'Fewest mods',hp:'Most health'}).map(([k,n])=>'<option value="'+k+'" '+(k===rankBy?'selected':'')+'>'+n+'</option>').join('')+'</select><div style="overflow:auto;max-height:42vh"><table><thead><tr><th>Player</th><th>Class</th><th>Time</th><th>HP</th><th>Mods</th><th>Gold</th></tr></thead><tbody>'+rows.map((v,i)=>'<tr><td>'+(i+1)+'. '+v.name+(v.account&&/^[A-Za-z0-9-]{1,39}$/.test(v.account)?'<br><small>@'+v.account+'</small>':'')+'</td><td>'+v.job+'</td><td>'+clock(v.time)+'</td><td>'+v.hp+'</td><td>'+v.mods+'</td><td>'+v.gold+'</td></tr>').join('')+'</tbody></table></div>'+(!rows.length?'No escapes recorded.':'')
-show('board','empty',world?'GitHub':'This device','Leaderboard',desc,[...online?[[world?'Local scores':'GitHub scores',()=>{world=!world;if(world)fetchRuns();else board()}]]:[],...last&&online?[['Share latest run',()=>share(last)]]:[],['Main menu',()=>started?restartGame():title()]],world?status:persist?'Successful escapes only':'Session only · Storage unavailable')
+if(!world&&rows.length)desc+='<select id="savedRun" aria-label="Saved escape to share" style="max-width:95%">'+rows.map((v,i)=>'<option value="'+i+'" '+(v===last?'selected':'')+'>'+v.job+' · '+v.gold+' g · '+clock(v.time)+' · '+v.hp+' HP · '+v.name+'</option>').join('')+'</select>'
+show('board','empty',world?'GitHub':'This device','Leaderboard',desc,[...online?[[world?'Local scores':'GitHub scores',()=>{world=!world;if(world)fetchRuns();else board()}]]:[],...online&&!world&&rows.length?[['Share selected run',()=>share(rows[Number($('#savedRun').value)])]]:[],['Main menu',()=>started?restartGame():title()]],world?status:persist?'Successful escapes only':'Session only · Storage unavailable')
 $('#filter').onchange=e=>{filter=e.target.value;board()};$('#rank').onchange=e=>{rankBy=e.target.value;board()}}
 const runButton=$('#runMenu'),pauseBox=$('#pauseBox')
 let remainingMs=null
@@ -1882,9 +1924,9 @@ function updates(){
  if(newBuild)actions.push(['Update & restart',applyUpdate])
  actions.push(['Username · '+alias,profile],['Check for updates',()=>checkVersion(false)])
  if(mobile?.previous)actions.push(['Restore build '+mobile.previous,()=>show('restore','empty','Updates','Restore the previous game?','Your username and local scores will be retained.',[['Restore & restart',()=>mobile.restore()],['Cancel',updates]],'')])
- if(!mobile||(mobile.apkBuild||0)<9)actions.push(['Download APK',()=>location.href=host+'Deadcat.apk?build=18'])
+ if(!mobile||(mobile.apkBuild||0)<9)actions.push(['Download APK',()=>location.href=host+'Deadcat.apk?build=19'])
  actions.push(['Back to title',title])
- show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.10.0</b><br>'+(mobile&&(mobile.apkBuild||0)<9?'Install the new APK over this app to centre the launcher icon. Keep the existing app installed.':'Meet Scab in the Elkswood. Bank gold and improve your gear for tougher descents.')+'',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
+ show('updates','empty','Aragonaut Games　 ◆　 '+(mobile?'Android':'Web'),'Updates',busy?'Checking the crypt…':(message||mobile?.notice||'Game updates are checked at the title screen.')+'<br><br><b>Installed · v0.10.1</b><br>'+(mobile&&(mobile.apkBuild||0)<9?'Install the new APK over this app to centre the launcher icon. Keep the existing app installed.':'Retry saved scores from Leaderboard. Use Copy link on older Android builds or install APK 0.10.1 for direct opening.')+'',busy?[['Please wait',null]]:actions,mobile?'Offline play available · Game updates keep your name and scores.':'Android and web store profiles separately.')
 }
 async function checkVersion(silent){
  if(busy)return;busy=true;if(!silent)updates()
@@ -1899,6 +1941,7 @@ async function applyUpdate(){if(!mobile)return location.replace(host+'?build='+n
  busy=true;updates();$('#desc').textContent='Downloading and verifying the game…'
  try{await mobile.install()}catch{busy=false;message='Update failed verification or storage. Your installed game is unchanged.';updates()}}
 window.dcBack=()=>{if(trail.open){trail.close();return true}if(busy)return true;if(folio.open){folio.close();return true}if(pauseBox.open){backPause();return true}
+if(mode==='share'){board();return true}
 if(mode==='fork'&&(selected>=0||!$('#survey').hidden))hallReset();else if(mode==='profile'||mode==='restore')updates();else if(['updates','help','classes','chronicle','shop'].includes(mode)||mode==='board'&&!started)title();else if(['gear','smith','trap','result'].includes(mode))room();else if(!runButton.hidden)openRunMenu();else return false;return true}
 let nativeAway=!!(mobile&&parent.deadcatAway),away=false,pageGone=false,themeRequested=false
 function blocked(){return muted||nativeAway||away||pageGone||document.hidden}
